@@ -46,11 +46,15 @@ webのdevサーバは `/api` を localhost:10170 へプロキシする。server�
 ## デプロイ
 
 ```sh
+# 初回のみ: susipero でポート確認 → clone → pnpm install → nginx 設定
+ssh susipero 'bash -s' < scripts/remote-setup.sh
+
 ./deploy.sh   # VITE_BASE_PATH=/bikerun/ でbuild → susipero へ scp → pm2 restart（初回はstart）
 ```
 
 公開URL: https://susipero.com/bikerun/
 
-- nginx が `/bikerun/` を `~/workspace/bikerun/packages/web/dist/` から配信し、`/bikerun/api/*` を `127.0.0.1:10170` へ rewrite プロキシする（`scripts/add-bikerun-nginx.py` で /etc/nginx/nginx.conf に挿入。tuberun等と同じ方式）
-- サーバ側 `~/workspace/bikerun` は GitHub リポジトリの clone。`pnpm install` 済みであること（server の hono 等のランタイム依存に必要）
+- server のポートは 10170（`deploy.sh` の `PORT`、`scripts/add-bikerun-nginx.py` の `PORT` 環境変数、`packages/server/src/index.ts` の既定値、`packages/web/vite.config.ts` の dev プロキシ）。衝突する場合は `remote-setup.sh` が空きポートの候補を表示するので、4か所を合わせて変える
+- nginx が `/bikerun/` を `~/workspace/bikerun/packages/web/dist/` から配信し、`/bikerun/api/*` を `127.0.0.1:10170` へ rewrite プロキシする（`scripts/add-bikerun-nginx.py` が /etc/nginx/nginx.conf への挿入結果を /tmp/nginx.conf.bikerun に書く。tuberun等と同じ方式）
+- サーバ側 `~/workspace/bikerun` は GitHub リポジトリ（https://github.com/onihei/bikerun）の clone。`pnpm install` 済みであること（server の hono 等のランタイム依存に必要）
 - ハイスコアは `packages/server/data/highscores.json` に保存される
