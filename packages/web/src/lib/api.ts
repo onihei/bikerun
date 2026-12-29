@@ -5,7 +5,7 @@ import type {
 } from '@bikerun/shared'
 
 // 本番は /bikerun/ 配下で配信されるため、APIはベースパス相対で叩く
-// （nginx が /bikerun/api/* → :10170/api/* に rewrite する）
+// （nginx が /bikerun/api/* → :10500/api/* に rewrite する）
 const API_BASE = `${import.meta.env.BASE_URL}api`
 
 export async function fetchHighscores(): Promise<ScoreEntry[]> {

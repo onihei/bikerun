@@ -2,7 +2,7 @@
 """susipero の /etc/nginx/nginx.conf に bikerun の location 群を挿入する。
 
 tuberun / kaeru 等と同じ方式:
-  /bikerun/api/* -> 127.0.0.1:$PORT（既定 10170）へ rewrite プロキシ
+  /bikerun/api/* -> 127.0.0.1:$PORT（既定 10500）へ rewrite プロキシ
   /bikerun/      -> packages/web/dist の静的配信（SPAフォールバック）
 ルート proxy の `location / {` の直前に挿入する。冪等。
 書き込み先は /tmp/nginx.conf.bikerun（sudo で /etc/nginx/nginx.conf へコピーする）。
@@ -12,7 +12,7 @@ import os
 import sys
 
 CONF = "/etc/nginx/nginx.conf"
-PORT = int(os.environ.get("PORT", "10170"))
+PORT = int(os.environ.get("PORT", "10500"))
 
 BLOCK = f"""\
 location = /bikerun {{

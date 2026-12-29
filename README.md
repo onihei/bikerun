@@ -20,7 +20,7 @@ tuberun / nasbi / kaeru と同系統の pnpm + Turbo モノレポ。
 ```
 packages/
   shared/  型・バリデーション・ハイスコアロジック（web/server共有）
-  server/  Hono ハイスコアAPI + 静的配信（port 10170）
+  server/  Hono ハイスコアAPI + 静的配信（port 10500）
   web/     Vite + React + React Three Fiber + Zustand
 ```
 
@@ -36,12 +36,12 @@ packages/
 
 ```sh
 pnpm install
-pnpm dev        # web: http://localhost:5173 / server: http://localhost:10170
+pnpm dev        # web: http://localhost:5173 / server: http://localhost:10500
 pnpm test
 pnpm build
 ```
 
-webのdevサーバは `/api` を localhost:10170 へプロキシする。serverを起動していなくてもランキング以外は動く。
+webのdevサーバは `/api` を localhost:10500 へプロキシする。serverを起動していなくてもランキング以外は動く。
 
 ## デプロイ
 
@@ -54,7 +54,7 @@ ssh susipero 'bash -s' < scripts/remote-setup.sh
 
 公開URL: https://susipero.com/bikerun/
 
-- server のポートは 10170（`deploy.sh` の `PORT`、`scripts/add-bikerun-nginx.py` の `PORT` 環境変数、`packages/server/src/index.ts` の既定値、`packages/web/vite.config.ts` の dev プロキシ）。衝突する場合は `remote-setup.sh` が空きポートの候補を表示するので、4か所を合わせて変える
-- nginx が `/bikerun/` を `~/workspace/bikerun/packages/web/dist/` から配信し、`/bikerun/api/*` を `127.0.0.1:10170` へ rewrite プロキシする（`scripts/add-bikerun-nginx.py` が /etc/nginx/nginx.conf への挿入結果を /tmp/nginx.conf.bikerun に書く。tuberun等と同じ方式）
-- サーバ側 `~/workspace/bikerun` は GitHub リポジトリ（https://github.com/onihei/bikerun）の clone。`pnpm install` 済みであること（server の hono 等のランタイム依存に必要）
+- server のポートは 10500（`deploy.sh` の `PORT`、`scripts/add-bikerun-nginx.py` の `PORT` 環境変数、`packages/server/src/index.ts` の既定値、`packages/web/vite.config.ts` の dev プロキシ）。衝突する場合は `remote-setup.sh` が空きポートの候補を表示するので、4か所を合わせて変える
+- nginx が `/bikerun/` を `~/workspace/bikerun/packages/web/dist/` から配信し、`/bikerun/api/*` を `127.0.0.1:10500` へ rewrite プロキシする（`scripts/add-bikerun-nginx.py` が /etc/nginx/nginx.conf への挿入結果を /tmp/nginx.conf.bikerun に書く。tuberun等と同じ方式）
+- サーバ側 `~/workspace/bikerun` は GitHub リポジトリ（https://github.com/onihei/bikerun）の clone。server の hono 等のランタイム依存は `deploy.sh` が本番に導入する（本番に pnpm は不要。npx で実行）
 - ハイスコアは `packages/server/data/highscores.json` に保存される

@@ -48,8 +48,8 @@ body,
 
 .overlay {
   background: rgba(10, 20, 50, 0.55);
-  backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   align-items: center;
   justify-content: center;
   animation: fade-in 0.3s ease-out;

@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@bikerun/shared": "workspace:*",
-    "@hono/node-server": "^1.13.7",
-    "hono": "^4.6.15"
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6"
   },
   "devDependencies": {
-    "@types/node": "^22.10.5",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   }
 }

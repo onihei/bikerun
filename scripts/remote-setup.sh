@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # susipero 上で行う初回セットアップ。ローカルから次のように実行する:
 #   ssh susipero 'bash -s' < scripts/remote-setup.sh
-#   PORT=10171 ssh susipero 'PORT=10171 bash -s' < scripts/remote-setup.sh   # ポートを変える場合
+#   PORT=10501 ssh susipero 'PORT=10501 bash -s' < scripts/remote-setup.sh   # ポートを変える場合
 #
 # 1. ポートの衝突を確認（使用中なら候補を表示して終了）
 # 2. GitHub から clone（2回目以降は pull）
@@ -9,7 +9,7 @@
 # 4. nginx の location 群を挿入（sudo がパスワードなしで使えれば適用、無理なら手順を表示）
 set -euo pipefail
 
-PORT="${PORT:-10170}"
+PORT="${PORT:-10500}"
 REPO="https://github.com/onihei/bikerun.git"
 DIR="$HOME/workspace/bikerun"
 
@@ -19,9 +19,9 @@ echo "使用中: $(echo "$LISTEN" | awk '{print $4}' | sed 's/.*://' | sort -n |
 if echo "$LISTEN" | grep -qE "[:.]${PORT}([^0-9]|$)"; then
   echo "!! ポート $PORT は使用中です:"
   echo "$LISTEN" | grep -E "[:.]${PORT}([^0-9]|$)"
-  for p in $(seq 10170 10199); do
+  for p in $(seq 10500 10529); do
     if ! echo "$LISTEN" | grep -qE "[:.]${p}([^0-9]|$)"; then
-      echo "空きポートの候補: $p  → PORT=$p を指定して再実行し、ローカルの deploy.sh / server / vite.config の 10170 も合わせて変更"
+      echo "空きポートの候補: $p  → PORT=$p を指定して再実行し、ローカルの deploy.sh / server / vite.config の 10500 も合わせて変更"
       break
     fi
   done
