@@ -17,7 +17,8 @@ VITE_BASE_PATH=/bikerun/ pnpm build
 
 # 依存の導入に失敗したら、dist を差し替える前にここで止まる
 echo "=== Install production dependencies ==="
-tar -cf - \
+# COPYFILE_DISABLE: macOS の tar が ._* ファイルを混ぜるのを防ぐ
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - \
   package.json pnpm-lock.yaml pnpm-workspace.yaml \
   packages/shared/package.json packages/server/package.json packages/web/package.json \
   | ssh "$REMOTE" "tar -xf - -C $REMOTE_BASE"
