@@ -28,7 +28,7 @@ beforeEach(() => {
   store.clear()
   full = false
 })
-const KEY = 'bikerun:hyouban'
+const KEY = 'perorian:hyouban'
 
 describe('端末の記録', () => {
   it('こわれた記録でも、入口で止まらない。数は数に、区間は 5 つのうちに', () => {

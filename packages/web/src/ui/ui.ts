@@ -1,5 +1,5 @@
 import type { Omen } from '../core/omen'
-import { NICKNAME_MAX, validateNickname, type ScoreEntry } from '@bikerun/shared'
+import { NICKNAME_MAX, validateNickname, type ScoreEntry } from '@perorian/shared'
 import { feastOf, LEGS, moodOf, type LegSpec } from '../core/course'
 import type { FallReport } from '../core/sim'
 import { CALM } from '../lib/calm'
@@ -530,7 +530,7 @@ export class Ui {
         }</div>`
       : '<p class="date"><span>昭和三十三年、大晦日。</span><span>そば屋がいちばん忙しい日。</span></p>'
     t.innerHTML = `
-      <div class="logo">${img('logo', '', 'いま出ました!')}${img('cat_loaf', 'nap')}${img('cat_worry', 'wake')}</div>
+      <div class="logo">${img('logo', '', 'ぺろり庵')}${img('cat_loaf', 'nap')}${img('cat_worry', 'wake')}</div>
       ${side}
       <div class="foot">
         <div class="tel">${img('w_ring', 'ring')}${img('phone_set', 'set')}</div>

@@ -197,12 +197,14 @@ button { font: inherit; color: inherit; }
 @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: 1.045; } }
 
 /* ---- 題 ---- */
-.title .logo { position: absolute; left: 50%; top: calc(var(--st) + 3.4vh); width: calc(90 * var(--u)); translate: -50% 0; transform-origin: 50% 0; }
+/* 上に、猫の頭のぶんを空ける */
+.title .logo { position: absolute; left: 50%; top: calc(var(--st) + 15.5 * var(--u)); width: calc(90 * var(--u)); translate: -50% 0; transform-origin: 50% 0; }
 .title.in .logo { animation: drop 0.9s 0.35s both cubic-bezier(0.3, 1.5, 0.5, 1), hang 3.8s 1.3s infinite ease-in-out; }
 .title .logo img { display: block; width: 100%; }
-.title .logo .nap, .title .logo .wake { position: absolute; right: calc(3.4 * var(--u)); bottom: 50.5%; width: calc(20 * var(--u)); transform-origin: 50% 100%; }
+/* 猫は「ろり」の上、庵の屋根のとなり */
+.title .logo .nap, .title .logo .wake { position: absolute; right: calc(32 * var(--u)); bottom: 77%; width: calc(19 * var(--u)); transform-origin: 50% 100%; }
 .title .logo .nap { animation: doze 2.8s infinite ease-in-out; }
-.title .logo .wake { width: calc(14.5 * var(--u)); right: calc(5.5 * var(--u)); opacity: 0; }
+.title .logo .wake { width: calc(14.5 * var(--u)); right: calc(34 * var(--u)); opacity: 0; }
 @keyframes doze { 0%, 100% { transform: none; } 50% { transform: scale(1.02, 1.045); } }
 @keyframes drop { from { transform: translateY(-140%) rotate(-7deg); } }
 @keyframes hang { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
@@ -509,7 +511,7 @@ button { font: inherit; color: inherit; }
 }
 @media (min-aspect-ratio: 4/5) and (max-height: 520px) {
   /* 題字は、店の看板の上に収める */
-  .title .logo { top: calc(var(--st) + 1.2vh); width: calc(77 * var(--u)); }
+  .title .logo { top: calc(var(--st) + 14.5 * var(--u)); width: calc(77 * var(--u)); }
   /* 左の柱には、もう余りがない。番付は、右の空へ */
   .end .board { left: 61%; bottom: auto; top: calc(var(--st) + 6.4 * var(--u)); width: calc(84 * var(--u)); }
   .end .hint { display: none; }

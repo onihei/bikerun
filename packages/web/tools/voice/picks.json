@@ -91,7 +91,7 @@
   "kami.leg.3": { "take": "kami/02a/06", "gap": 0.2 },
   "kami.leg.4": { "take": "kami/12a/06", "gap": 0.22 },
   "kami.end": { "take": "kami/02a/07", "tempo": 1.24, "gap": 0.14 },
-  "kami.title": { "take": "kami/02a/02", "gap": 0.22, "tempo": 1.12 },
+  "kami.title": { "take": "kami/60a/03", "gap": 0.22, "tempo": 1.12 },
   "crowd.wow.1": { "take": "crowd/wow.1-0-2/00" },
   "crowd.wow.2": { "take": "crowd/wow.2-0-4/00" },
   "crowd.wow.3": { "take": "crowd/wow.3-0-4/00" },

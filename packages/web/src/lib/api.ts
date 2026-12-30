@@ -2,10 +2,10 @@ import type {
   HighscoreListPayload,
   ScoreEntry,
   SubmitScoreResponse,
-} from '@bikerun/shared'
+} from '@perorian/shared'
 
-// 本番は /bikerun/ 配下で配信されるため、APIはベースパス相対で叩く
-// （nginx が /bikerun/api/* → :10500/api/* に rewrite する）
+// 本番は /perorian/ 配下で配信されるため、APIはベースパス相対で叩く
+// （nginx が /perorian/api/* → :10500/api/* に rewrite する）
 const API_BASE = `${import.meta.env.BASE_URL}api`
 
 const rows = (v: unknown): ScoreEntry[] =>

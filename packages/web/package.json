@@ -1,5 +1,5 @@
 {
-  "name": "@bikerun/web",
+  "name": "@perorian/web",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bikerun/shared": "workspace:*",
+    "@perorian/shared": "workspace:*",
     "three": "^0.187.0"
   },
   "devDependencies": {

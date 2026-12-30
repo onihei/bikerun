@@ -8,7 +8,7 @@ import {
   sanitizeZone,
   validateNickname,
   type SubmitScoreResponse,
-} from '@bikerun/shared'
+} from '@perorian/shared'
 import { addScore, getScores } from './store.js'
 
 export function createApp(): Hono {

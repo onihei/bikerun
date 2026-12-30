@@ -1,5 +1,5 @@
 {
-  "name": "@bikerun/server",
+  "name": "@perorian/server",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@bikerun/shared": "workspace:*",
+    "@perorian/shared": "workspace:*",
     "@hono/node-server": "^2.2.0",
     "hono": "^5.0.6"
   },

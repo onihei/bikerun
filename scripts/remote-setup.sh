@@ -10,10 +10,10 @@
 set -euo pipefail
 
 PORT="${PORT:-10500}"
-REPO="https://github.com/onihei/bikerun.git"
-DIR="$HOME/workspace/bikerun"
+REPO="https://github.com/onihei/perorian.git"
+DIR="$HOME/workspace/perorian"
 
-echo "=== ポート確認 (bikerun: $PORT) ==="
+echo "=== ポート確認 (perorian: $PORT) ==="
 LISTEN=$( (ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null) | grep LISTEN || true)
 echo "使用中: $(echo "$LISTEN" | awk '{print $4}' | sed 's/.*://' | sort -n | uniq | tr '\n' ' ')"
 if echo "$LISTEN" | grep -qE "[:.]${PORT}([^0-9]|$)"; then
@@ -44,18 +44,18 @@ cd "$DIR"
 pnpm install --frozen-lockfile
 
 echo "=== nginx ==="
-PORT="$PORT" python3 scripts/add-bikerun-nginx.py
-if [ -f /tmp/nginx.conf.bikerun ]; then
+PORT="$PORT" python3 scripts/add-perorian-nginx.py
+if [ -f /tmp/nginx.conf.perorian ]; then
   if sudo -n true 2>/dev/null; then
     sudo cp /etc/nginx/nginx.conf "/etc/nginx/nginx.conf.bak.$(date +%Y%m%d%H%M%S)"
-    sudo cp /tmp/nginx.conf.bikerun /etc/nginx/nginx.conf
+    sudo cp /tmp/nginx.conf.perorian /etc/nginx/nginx.conf
     sudo nginx -t
     sudo systemctl reload nginx
     echo "nginx を更新して reload しました"
   else
     echo "sudo にパスワードが必要なので、susipero で次を実行してください:"
     echo "  sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak.\$(date +%Y%m%d%H%M%S)"
-    echo "  sudo cp /tmp/nginx.conf.bikerun /etc/nginx/nginx.conf && sudo nginx -t && sudo systemctl reload nginx"
+    echo "  sudo cp /tmp/nginx.conf.perorian /etc/nginx/nginx.conf && sudo nginx -t && sudo systemctl reload nginx"
   fi
 fi
 

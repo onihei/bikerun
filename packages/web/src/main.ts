@@ -1,4 +1,4 @@
-import { dayOf } from '@bikerun/shared'
+import { dayOf } from '@perorian/shared'
 import { Game } from './app/game'
 import { Sound } from './audio/sound'
 import { Assets } from './gfx/assets'
@@ -116,9 +116,9 @@ function redo(ui: Ui): void {
     if (document.hidden) return
     // 読み直しても、すぐまた失われるなら、くり返さない。それを覚えておけない端末でも
     try {
-      const last = Number(sessionStorage.getItem('bikerun:redo') ?? 0)
+      const last = Number(sessionStorage.getItem('perorian:redo') ?? 0)
       if (Date.now() - last < 15000) return ui.lost()
-      sessionStorage.setItem('bikerun:redo', String(Date.now()))
+      sessionStorage.setItem('perorian:redo', String(Date.now()))
     } catch {
       return ui.lost()
     }

@@ -235,7 +235,7 @@ TILES = {
 
 # 画面の部品 (DOM で使う)。{名前: (元, 高さ px)}
 UI = {
-    'logo': ('logo.png', 620),
+    'logo': ('logo_perorian_3.png', 620),
     'phone': ('phone.png', 560),
     'phone_set': ('phone_set.png', 520),
     'hand_swipe': ('hand_swipe.png', 300),

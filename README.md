@@ -1,8 +1,8 @@
-# いま出ました
+# ぺろり庵
 
 昭和三十三年、大晦日。肩にせいろを積み上げ、片手運転で町を抜けて、年越しそばを五軒へ届ける。指 1 本の自転車ゲーム。スマホの Web が主な相手(PC のマウスとキーボードでも遊べる)。
 
-公開 URL: https://susipero.com/bikerun/
+公開 URL: https://susipero.com/perorian/
 
 - 企画と、参考にした本物の資料: [docs/design.md](docs/design.md)
 - 手触りの数値と、確かめ方: [docs/feel.md](docs/feel.md)
@@ -76,10 +76,10 @@ URL の印: `?leg=0..4` その区間から / `?seed=101` コースの種(練習�
 # 初回のみ: susipero でポート確認 → clone → pnpm install → nginx 設定
 ssh susipero 'bash -s' < scripts/remote-setup.sh
 
-./deploy.sh   # VITE_BASE_PATH=/bikerun/ で build → susipero へ scp → pm2 restart(初回は start)
+./deploy.sh   # VITE_BASE_PATH=/perorian/ で build → susipero へ scp → pm2 restart(初回は start)
 ```
 
-- server のポートは 10500(`deploy.sh` の `PORT`、`scripts/add-bikerun-nginx.py` の `PORT` 環境変数、`packages/server/src/index.ts` の既定値、`packages/web/vite.config.ts` の dev プロキシ)。ぶつかるときは `remote-setup.sh` が空きポートの候補を出すので、4 か所を合わせて変える
-- nginx が `/bikerun/` を `~/workspace/bikerun/packages/web/dist/` から配信し、`/bikerun/api/*` を `127.0.0.1:10500` へ渡す(`scripts/add-bikerun-nginx.py` が /etc/nginx/nginx.conf への挿入結果を /tmp/nginx.conf.bikerun に書く)
-- サーバー側の `~/workspace/bikerun` は GitHub リポジトリ(https://github.com/onihei/bikerun)の clone。server の実行時の依存は `deploy.sh` が本番に入れる(本番に pnpm は要らない。npx で実行)
-- 番付は `packages/server/data/hyouban.json`。旧作「BIKE RUN」の `highscores.json` は読まない(得点の桁が違うため。消してもよい)
+- server のポートは 10500(`deploy.sh` の `PORT`、`scripts/add-perorian-nginx.py` の `PORT` 環境変数、`packages/server/src/index.ts` の既定値、`packages/web/vite.config.ts` の dev プロキシ)。ぶつかるときは `remote-setup.sh` が空きポートの候補を出すので、4 か所を合わせて変える
+- nginx が `/perorian/` を `~/workspace/perorian/packages/web/dist/` から配信し、`/perorian/api/*` を `127.0.0.1:10500` へ渡す(`scripts/add-perorian-nginx.py` が /etc/nginx/nginx.conf への挿入結果を /tmp/nginx.conf.perorian に書く)
+- サーバー側の `~/workspace/perorian` は GitHub リポジトリ(https://github.com/onihei/perorian)の clone。server の実行時の依存は `deploy.sh` が本番に入れる(本番に pnpm は要らない。npx で実行)
+- 番付は `packages/server/data/hyouban.json`。

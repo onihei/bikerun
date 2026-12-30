@@ -20,12 +20,12 @@ importers:
 
   packages/server:
     dependencies:
-      '@bikerun/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@hono/node-server':
         specifier: ^2.2.0
         version: 2.2.0(hono@5.0.6)
+      '@perorian/shared':
+        specifier: workspace:*
+        version: link:../shared
       hono:
         specifier: ^5.0.6
         version: 5.0.6
@@ -51,7 +51,7 @@ importers:
 
   packages/web:
     dependencies:
-      '@bikerun/shared':
+      '@perorian/shared':
         specifier: workspace:*
         version: link:../shared
       three:

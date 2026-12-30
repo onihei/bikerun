@@ -1,4 +1,4 @@
-import { NICKNAME_MAX } from '@bikerun/shared'
+import { NICKNAME_MAX } from '@perorian/shared'
 
 // susipero サイト共通のニックネーム（nasbi/kaeru/tuberun と共有）
 const STORAGE_KEY_NICKNAME = 'susipero:nickname'

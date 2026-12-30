@@ -25,7 +25,7 @@ from build import ALL, LOUD, PACKS, PICKS, db, decode, envelope, loudness, paths
 from gen import RATE, RAW
 
 HOST = os.environ.get('EAR_HOST')
-DESK = 'tmp-bikerun-voice'  # 書き起こしのあいだだけ、相手のホームに作る置き場
+DESK = 'tmp-perorian-voice'  # 書き起こしのあいだだけ、相手のホームに作る置き場
 
 
 def hear(files):

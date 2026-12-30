@@ -1,4 +1,4 @@
-import { dayOf } from '@bikerun/shared'
+import { dayOf } from '@perorian/shared'
 
 /** 端末に残す、遊びの記録 */
 export interface Progress {
@@ -41,7 +41,7 @@ export const sealOf = (leg: number, kind: 'feast' | 'whole'): number =>
 export const countSeals = (s: number): number =>
   Array.from({ length: SEALS }, (_, i) => (s >> i) & 1).reduce((a, b) => a + b, 0)
 
-const KEY = 'bikerun:hyouban'
+const KEY = 'perorian:hyouban'
 const ZERO: Progress = {
   best: 0,
   today: 0,

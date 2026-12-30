@@ -8,11 +8,10 @@ import {
   insertScore,
   type HighscoreListPayload,
   type ScoreEntry,
-} from '@bikerun/shared'
+} from '@perorian/shared'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const dataDir = process.env.BIKERUN_DATA_DIR ?? join(here, '..', 'data')
-// 旧作「BIKE RUN」の highscores.json とは得点の決まりが違うので、別のファイルにする
+const dataDir = process.env.PERORIAN_DATA_DIR ?? join(here, '..', 'data')
 const dataFile = join(dataDir, 'hyouban.json')
 
 /** 番付の帳面。町は日替わりなので、きょうの分を分けて付ける。日をまたいで遊ぶ人のために、きのうの分も残す */

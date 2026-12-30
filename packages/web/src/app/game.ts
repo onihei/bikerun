@@ -1,4 +1,4 @@
-import { dayOf, type ScoreEntry } from '@bikerun/shared'
+import { dayOf, type ScoreEntry } from '@perorian/shared'
 import { Vector3 } from 'three'
 import type { Sound } from '../audio/sound'
 import { Bot, SKILLS } from '../bot/bot'
