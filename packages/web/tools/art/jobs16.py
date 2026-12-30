@@ -1,0 +1,9 @@
+"""結びの背景。縦の画面のための、縦長の一枚"""
+import json
+A = 'art/raw/_style_a.png'
+J = [dict(out='art/raw/dawn_bg_tall.png', size='1088x2048', quality='high', background='opaque', refs=[A, 'art/raw/dawn_bg.png'], prompt=
+    "Exactly the drawing style of the FIRST reference image: flat printed illustration of a 1958 Japanese boys' magazine, bold dark-navy ink outlines, limited spot inks (vermilion, mustard yellow, teal, deep navy) on cream paper, coarse halftone dots, crisp sharp lines everywhere, no blur. "
+    "Tall vertical scenic illustration filling the whole frame edge to edge, no border, the same world and colours as the SECOND reference image but newly composed for a tall narrow poster: the first sunrise of the New Year 1959 over old Tokyo seen from a temple hill. From top to bottom: the upper 40 percent is a calm sky in flat woodblock gradation bands, deep blue at the very top, teal, rose, then warm orange, with only two thin cream clouds; "
+    "a perfectly round pale-gold sun sits in the horizontal centre with its middle at 47 percent of the height from the top; Mount Fuji with a snow cap stands complete at the left of the sun, a complete five-storey pagoda with snowy roofs stands at the right of the sun, both well inside the frame and not touching the edges (keep all important things inside the middle 65 percent of the width); in the band from 52 to 68 percent layered snowy tile roofs, two chimneys with a little smoke; "
+    "the lower 30 percent is the quiet snow-covered temple ground, drawn clearly with ink contour lines, soft blue halftone shadows, a few round snow-capped stones and a low snowy hedge at its far edge, no blur; a plum branch with red blossoms and snow enters from the upper right corner. No sun rays, no sunburst stripes, no text, no people, no animals.")]
+json.dump(J, open('art/jobs16.json', 'w'), ensure_ascii=False, indent=1)

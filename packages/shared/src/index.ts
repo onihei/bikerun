@@ -17,24 +17,34 @@ export function validateNickname(raw: string): NicknameResult {
 
 export interface ScoreEntry {
   name: string
+  /** 評判 */
   score: number
-  /** 到達ゾーン（0始まり） */
+  /** 届けた軒数 (次の周へ続けると、5 を超える) */
   zone: number
   at: string
 }
 
 export interface HighscoreListPayload {
+  /** これまでの番付 */
   top: ScoreEntry[]
+  /** きょうの番付 (日本時間)。町は日替わりなので、くらべるのは同じ日の記録 */
+  today: ScoreEntry[]
 }
 
-export interface SubmitScoreResponse {
+export interface SubmitScoreResponse extends HighscoreListPayload {
+  /** きょうの番付での順位 */
   rank: number
-  top: ScoreEntry[]
+}
+
+/** 日本時間での、日の番号。町の種にも、番付の日付にも使う */
+export function dayOf(ms: number): number {
+  return Math.floor((ms + 9 * 3600e3) / 86400e3)
 }
 
 export const HIGHSCORE_KEEP = 100
 export const HIGHSCORE_TOP = 20
-export const SCORE_MAX = 99_999_999
+/** 一度も落とさずに 10 周しても、ここまでは届かない */
+export const SCORE_MAX = 99999
 
 export function sanitizeScore(n: unknown): number | null {
   if (typeof n !== 'number' || !Number.isFinite(n)) return null
@@ -53,13 +63,18 @@ export interface InsertResult {
   rank: number
 }
 
-/** スコア降順リストへ挿入し、1始まりの順位を返す（同点は先着優先）。 */
+/**
+ * スコア降順リストへ挿入し、1始まりの順位を返す（同点は先着優先）。
+ * 同じ名前は、いちばん良い記録だけを残す。
+ */
 export function insertScore(
   list: ScoreEntry[],
   entry: ScoreEntry,
   keep: number = HIGHSCORE_KEEP,
 ): InsertResult {
-  const next = [...list]
+  const mine = list.findIndex((e) => e.name === entry.name)
+  if (mine >= 0 && list[mine].score >= entry.score) return { list, rank: mine + 1 }
+  const next = list.filter((e) => e.name !== entry.name)
   let i = next.findIndex((e) => entry.score > e.score)
   if (i === -1) i = next.length
   next.splice(i, 0, entry)

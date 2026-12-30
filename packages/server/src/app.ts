@@ -7,10 +7,9 @@ import {
   sanitizeScore,
   sanitizeZone,
   validateNickname,
-  type HighscoreListPayload,
   type SubmitScoreResponse,
 } from '@bikerun/shared'
-import { addScore, getTopScores } from './store.js'
+import { addScore, getScores } from './store.js'
 
 export function createApp(): Hono {
   const here = dirname(fileURLToPath(import.meta.url))
@@ -20,10 +19,7 @@ export function createApp(): Hono {
 
   const app = new Hono()
 
-  app.get('/api/highscores', (c) => {
-    const payload: HighscoreListPayload = { top: getTopScores() }
-    return c.json(payload)
-  })
+  app.get('/api/highscores', (c) => c.json(getScores(Number(c.req.query('day')))))
 
   app.post('/api/highscores', async (c) => {
     let body: unknown
@@ -32,19 +28,23 @@ export function createApp(): Hono {
     } catch {
       return c.json({ error: 'invalid json' }, 400)
     }
-    const { name, score, zone } = (body ?? {}) as Record<string, unknown>
+    const { name, score, zone, day } = (body ?? {}) as Record<string, unknown>
     const nameResult = validateNickname(typeof name === 'string' ? name : '')
     if (!nameResult.ok) return c.json({ error: nameResult.reason }, 400)
     const safeScore = sanitizeScore(score)
     if (safeScore === null) return c.json({ error: 'invalid score' }, 400)
 
-    const rank = addScore({
-      name: nameResult.value,
-      score: safeScore,
-      zone: sanitizeZone(zone),
-      at: new Date().toISOString(),
-    })
-    const payload: SubmitScoreResponse = { rank, top: getTopScores() }
+    const played = Number(day)
+    const rank = addScore(
+      {
+        name: nameResult.value,
+        score: safeScore,
+        zone: sanitizeZone(zone),
+        at: new Date().toISOString(),
+      },
+      played,
+    )
+    const payload: SubmitScoreResponse = { rank, ...getScores(played) }
     return c.json(payload)
   })
 

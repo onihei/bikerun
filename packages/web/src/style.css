@@ -1,0 +1,534 @@
+@font-face { font-family: 'Dela'; src: url('../media/fonts/dela.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Potta'; src: url('../media/fonts/potta.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Kaisei'; src: url('../media/fonts/kaisei.woff2') format('woff2'); font-display: block; }
+:root {
+  --ink: #1d2237;
+  --paper: #f7ecd2;
+  --red: #d8412c;
+  --gold: #e8ac2c;
+  --teal: #23877f;
+  --blue: #284a70;
+  /* 縦の画面では幅、横の画面では高さから決める、共通の 1 目盛り。横に持った小さな電話でも、縦に 135 目盛りは取る */
+  --u: min(1vw, max(0.56vh, 2.9px), 0.74vh); --v: var(--u);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --body: 'Kaisei', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --num: 'Dela', 'Hiragino Kaku Gothic StdN', sans-serif;
+  --talk: 'Potta', 'Hiragino Maru Gothic ProN', sans-serif;
+  /* 人の名前。どんな字が来るか分からないので、書体に無い字は、端末の明朝で */
+  --who: 'Kaisei', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif JP', serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #274466; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none;
+  font-family: var(--body); color: var(--ink); font-feature-settings: 'palt';
+}
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; line-height: 1.25; }
+.ui section { position: absolute; inset: 0; }
+.ui [hidden] { display: none !important; }
+/* 引き抜いていく、前の画面の札や棒 */
+.ui .old { position: absolute; inset: 0; }
+.ui .old * { animation: none !important; transition: none !important; }
+/* 結びは、画面の札の上に描いた絵。引き抜く紙の影も、こちらで落とす */
+.ui .old.last::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: 13%; background: linear-gradient(90deg, rgb(16 14 28 / 0.5), rgb(16 14 28 / 0.18) 40%, rgb(16 14 28 / 0)); }
+.ui p, .ui h3, .ui ul, .ui ol { margin: 0; padding: 0; list-style: none; }
+.ui img { pointer-events: none; }
+button { font: inherit; color: inherit; }
+
+/* 音の札 */
+.horn { position: absolute; right: calc(2.6 * var(--u)); top: calc(var(--st) + 2.6 * var(--u)); width: calc(11 * var(--u)); height: calc(11 * var(--u)); min-width: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); pointer-events: auto; cursor: pointer; }
+.horn svg { width: 68%; display: block; }
+.horn .off, .horn.muted .on { display: none; }
+.horn.muted .off { display: block; }
+
+/* ---- 走行中 ---- */
+.hud { padding: calc(var(--st) + 3.2 * var(--u)) calc(4 * var(--u)) 0; }
+.way { position: absolute; left: calc(50% - 40 * var(--u)); right: calc(50% - 26 * var(--u)); top: calc(var(--st) + 9 * var(--u)); height: calc(2.2 * var(--u)); }
+.way { transition: opacity 0.25s; }
+.way.off { opacity: 0; }
+.way i { position: absolute; display: block; }
+.way .line { inset: 0; border-radius: 9em; background: var(--paper); border: calc(0.55 * var(--u)) solid var(--ink); }
+.way .done { left: 0; top: 0; bottom: 0; width: calc(var(--f) * 100%); min-width: calc(2.2 * var(--u)); border-radius: 9em; background: var(--red); border: calc(0.55 * var(--u)) solid var(--ink); }
+.way .last { display: none; left: calc(var(--last) * 100%); top: 50%; width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); margin: calc(-2.3 * var(--u)) 0 0 calc(-2.3 * var(--u)); }
+.way.fell .last { display: block; }
+.way .last::before, .way .last::after { content: ''; position: absolute; inset: 37% 0; background: var(--red); outline: calc(0.45 * var(--u)) solid var(--ink); rotate: 45deg; }
+.way .last::after { rotate: -45deg; outline: none; }
+.way .me { left: calc(var(--f) * 100%); top: 50%; width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); margin: calc(-2.7 * var(--u)) 0 0 calc(-2.7 * var(--u)); border-radius: 50%; background: var(--gold); border: calc(0.7 * var(--u)) solid var(--ink); box-shadow: 0 0 0 calc(0.6 * var(--u)) var(--paper); }
+.face { position: absolute; top: calc(var(--st) + 2 * var(--u)); left: calc(50% + 25 * var(--u)); width: calc(16 * var(--u)); }
+.face img { display: block; width: 100%; filter: drop-shadow(0 calc(0.4 * var(--u)) 0 rgb(29 34 55 / 0.35)); }
+.face .ok { display: none; }
+.face.ok .ok { display: block; animation: pop 0.3s; }
+.face.ok .ng { display: none; }
+@keyframes pop { 40% { transform: scale(1.25) rotate(-6deg); } }
+.face b { position: absolute; right: calc(-3.4 * var(--u)); bottom: calc(-3 * var(--u)); min-width: calc(12 * var(--u)); padding: 0 calc(1.6 * var(--u)) calc(0.4 * var(--u)); background: var(--ink); color: var(--paper); font: 400 calc(5.6 * var(--u)) / 1.3 var(--num); text-align: center; border-radius: calc(1 * var(--u)); transform: rotate(-3deg); }
+.face small { font: 700 0.52em var(--body); }
+.sum { position: absolute; left: calc(50% - 45 * var(--u)); top: calc(var(--st) + 14 * var(--u)); font-size: calc(3.3 * var(--u)); padding: calc(0.3 * var(--u)) calc(1.8 * var(--u)); background: var(--paper); border: calc(0.45 * var(--u)) solid var(--ink); border-radius: calc(0.6 * var(--u)); }
+.sum b { font: 400 1.45em var(--num); margin: 0 0.15em; }
+/* 続けた軒数の倍。札の右の角に押す */
+.sum i { display: inline-block; margin: calc(-1.4 * var(--u)) calc(-3.4 * var(--u)) calc(-1.4 * var(--u)) calc(0.8 * var(--u)); padding: 0 calc(1.4 * var(--u)) calc(0.4 * var(--u)); background: var(--red); color: #fff7e4; border: calc(0.45 * var(--u)) solid var(--ink); border-radius: calc(1 * var(--u)); font: 400 1.5em / 1.25 var(--num); rotate: 5deg; }
+/* 落とした直後の 1 回。届ければ、この倍を取り返せる */
+.sum .back { background: var(--gold); color: var(--ink); animation: beat 0.7s infinite; }
+/* 伝票から、合計へ飛んでいく評判 */
+.flyer { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 400 calc(7.4 * var(--u)) / 1 var(--num); color: var(--gold); background: var(--ink); border: calc(0.6 * var(--u)) solid var(--paper); border-radius: calc(1.4 * var(--u)); padding: calc(1.1 * var(--u)) calc(2.2 * var(--u)) calc(1.4 * var(--u)); white-space: nowrap; }
+.bump { animation: bump 0.25s; }
+@keyframes bump { 40% { transform: scale(1.18); } }
+
+.count { position: absolute; left: 0; top: 0; margin: calc(-7 * var(--u)) 0 0 calc(12 * var(--u)); transform-origin: calc(-12 * var(--u)) 50%; padding: calc(0.6 * var(--u)) calc(2.6 * var(--u)) calc(0.8 * var(--u)) calc(5 * var(--u)); background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); border-radius: calc(3.4 * var(--u)) calc(1 * var(--u)) calc(1 * var(--u)) calc(3.4 * var(--u)); text-align: center; white-space: nowrap; }
+.count::before { content: ''; position: absolute; left: calc(1.6 * var(--u)); top: 50%; width: calc(1.9 * var(--u)); height: calc(1.9 * var(--u)); margin-top: calc(-0.95 * var(--u)); border-radius: 50%; border: calc(0.55 * var(--u)) solid var(--ink); }
+.count i { position: absolute; left: calc(2.55 * var(--u)); top: 50%; height: calc(0.5 * var(--u)); margin-top: calc(-0.25 * var(--u)); background: var(--ink); border-radius: 1em; transform-origin: 0 50%; }
+.count b { display: block; font: 400 calc(9.4 * var(--u)) / 1 var(--num); }
+.count small { font: 700 0.42em var(--body); margin-left: 0.1em; }
+.count span { display: block; font-size: calc(3.2 * var(--u)); line-height: 1.25; }
+/* いま届けたら、もらえる評判。札の下の帯 */
+.count em { display: block; margin: calc(0.5 * var(--u)) calc(-2.75 * var(--u)) calc(-0.95 * var(--u)) calc(-5.15 * var(--u)); padding: 0 calc(1.6 * var(--u)) calc(0.45 * var(--u)) calc(4 * var(--u)); background: var(--ink); color: var(--paper); font: 700 calc(3.3 * var(--u)) / 1.3 var(--body); border-radius: 0 0 calc(0.3 * var(--u)) calc(2.6 * var(--u)); }
+.count em:empty { display: none; }
+.count em b { display: inline; font-size: 1.6em; line-height: 1; margin-left: 0.12em; color: var(--gold); }
+.count.crit em { animation: stake 0.13s infinite alternate; }
+@keyframes stake { from { background: var(--ink); } to { background: var(--red); } }
+.count.ok { background: var(--red); color: #fff7e4; }
+.count.ok::before { border-color: #fff7e4; }
+.count.feast { background: var(--gold); color: var(--ink); }
+.count.feast::before { border-color: var(--ink); }
+.count.up { animation: up 0.2s; }
+.count.reel { animation: reel 0.18s infinite alternate; }
+@keyframes reel { from { box-shadow: 0 0 0 0 var(--red); } to { box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--red); } }
+.count.ok.reel { animation-name: reel2; }
+@keyframes reel2 { from { box-shadow: 0 0 0 0 var(--gold); } to { box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--gold); } }
+/* せいろがずれている。ふちが、朱に変わる */
+.count.loose { border-color: var(--red); outline: calc(0.5 * var(--u)) solid var(--ink); }
+.count.ok.loose { border-color: var(--gold); }
+.count.feast.loose { border-color: var(--red); }
+.count.down b { animation: down 0.34s; }
+@keyframes up { 0% { transform: scale(1.2); } }
+@keyframes down { 0% { transform: translateY(-0.18em); color: var(--gold); } 40% { transform: translateY(0.14em); } }
+
+.word { position: absolute; width: calc(var(--w) * var(--u)); translate: -50% -50%; rotate: var(--t); animation: word var(--d) both; }
+@keyframes word { 0% { scale: 0.3; opacity: 0; } 9% { scale: 1.2; opacity: 1; } 17% { scale: 0.96; } 24%, 82% { scale: 1; opacity: 1; } 100% { scale: 1.06; opacity: 0; } }
+/* すれすれ +1 */
+.praise { position: absolute; translate: -50% -50%; white-space: nowrap; background: var(--teal); color: #fff7e4; border: calc(0.6 * var(--u)) solid var(--ink); border-radius: calc(1.2 * var(--u)); padding: 0 calc(2.2 * var(--u)) calc(0.4 * var(--u)); font: 400 calc(4.6 * var(--u)) / 1.4 var(--talk); animation: praise 0.9s both; }
+.ui .praise { padding: 0 calc(2.2 * var(--u)) calc(0.4 * var(--u)); }
+.praise b { font: 400 1.25em / 1 var(--num); color: var(--gold); margin-left: 0.25em; }
+@keyframes praise { 0% { transform: scale(0.4); opacity: 0; } 12% { transform: scale(1.18); opacity: 1; } 22%, 70% { transform: none; opacity: 1; } 100% { transform: translateY(-60%); opacity: 0; } }
+.w-byuu > div { animation: stream var(--d) both cubic-bezier(0.2, 0.7, 0.4, 1); }
+.w-byuu img { display: block; width: 100%; }
+.w-byuu svg { display: block; width: 78%; margin: calc(-1 * var(--u)) auto 0; transform: scaleX(var(--dir)); }
+@keyframes stream { from { transform: translateX(calc(var(--dir) * -9 * var(--u))) skewX(calc(var(--dir) * -9deg)); } 30% { transform: none; } to { transform: translateX(calc(var(--dir) * 7 * var(--u))) skewX(calc(var(--dir) * -4deg)); } }
+/* 二周めからの、走り出しの大札 */
+.w-round { --q: calc(var(--w) * var(--u) / 58); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: calc(1.6 * var(--q)) 0 calc(2 * var(--q)); background: var(--red); color: var(--paper); border: calc(0.9 * var(--q)) solid var(--ink); outline: calc(1 * var(--q)) solid var(--paper); border-radius: calc(1.6 * var(--q)); }
+.w-round b { font: 400 calc(min(15, 51 / var(--len)) * var(--q)) / 1.12 var(--num); letter-spacing: 0.02em; text-shadow: calc(0.7 * var(--q)) calc(0.8 * var(--q)) 0 var(--ink); }
+.w-round small { white-space: nowrap; font: 400 calc(min(4.2, 49 / var(--len)) * var(--q)) / 1.5 var(--talk); background: var(--ink); padding: 0 calc(2.4 * var(--q)); margin-top: calc(1 * var(--q)); border-radius: calc(0.7 * var(--q)); }
+.w-otto, .w-tototo, .w-tsuru { animation: word var(--d) both, wob 0.16s infinite alternate; }
+/* 坂は、ぐいぐい大きく。参道は、振り子のように */
+.w-uoo { transform-origin: 20% 90%; animation: word var(--d) both, heave 0.3s infinite alternate cubic-bezier(0.3, 0, 0.2, 1); }
+.w-yurari { transform-origin: 50% -40%; animation: word var(--d) both, swing 0.42s infinite alternate ease-in-out; }
+/* ぬれた道・雪の道は、息をつめて、小さくふるえる */
+.w-sorori { animation: word var(--d) both, shiver 0.11s infinite alternate; }
+@keyframes shiver { from { transform: translateX(-0.9%); } to { transform: translateX(0.9%) rotate(0.5deg); } }
+@keyframes heave { from { transform: scale(0.9) rotate(2deg); } to { transform: scale(1.1) rotate(-2.5deg); } }
+@keyframes swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.w-gashan { animation: word var(--d) both, quake 0.07s 8 alternate; }
+.w-goon { animation: word var(--d) both, hum 0.09s infinite alternate; }
+.w-dosa { animation: word var(--d) both, thud 0.32s both cubic-bezier(0.5, 0, 0.9, 0.6); }
+@keyframes hum { from { transform: translateX(-0.7%); } to { transform: translateX(0.7%); } }
+@keyframes thud { 0% { transform: translateY(-70%); } 38% { transform: translateY(6%) scale(1.14, 0.8); } 66% { transform: scale(0.97, 1.05); } 100% { transform: none; } }
+@keyframes wob { from { transform: rotate(-2.5deg) translateX(-1%); } to { transform: rotate(2.5deg) translateX(1%); } }
+@keyframes quake { from { transform: translate(-1.6%, 1.4%); } to { transform: translate(1.6%, -1.4%); } }
+
+.tips { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(var(--sb) + 4vh); }
+/* 乗り手のすぐ横。画面の下だと、親指に隠れる。所は、毎コマ、translate で決める (Ui.tipAt)。--w は幅 */
+.tips .aside { position: absolute; left: 0; top: 0; width: calc(var(--w) * var(--u)); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tips .aside p { padding: calc(1 * var(--u)) calc(2.2 * var(--u)) calc(1.3 * var(--u)); font-size: calc(4.9 * var(--u)); line-height: 1.25; white-space: nowrap; }
+.tips p { background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); border-radius: calc(1.4 * var(--u)); padding: calc(1.2 * var(--u)) calc(4 * var(--u)); font: 400 calc(5.4 * var(--u)) var(--talk); }
+.tips svg { width: calc(20 * var(--u)); display: block; }
+/* 赤い矢印は、危機のときだけ。ただの案内は、山吹 */
+.tips .ink { fill: var(--gold); }
+.tips.urgent.left .ink, .tips.urgent.right .ink { fill: var(--red); }
+/* 道も塔も隠さない所に置く、急がない札。所は Ui.tipPut */
+.tips.calm .aside { flex-direction: row; justify-content: center; gap: calc(1 * var(--u)); }
+.tips.calm.right .aside { flex-direction: row-reverse; }
+.tips.calm .lean svg { width: calc(14 * var(--u)); margin: 0; }
+/* 足もとで、指をなぞって見せる手。--to = -1 左へ、0 左右に、1 右へ */
+.swipe { display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); height: calc(24 * var(--u)); }
+.swipe svg { width: calc(17 * var(--u)); }
+.swipe img + svg { transform: scaleX(-1); }
+.swipe img { position: relative; z-index: 1; height: calc(24 * var(--u)); transform-origin: 50% 100%; animation: swipe 1.2s infinite ease-in-out alternate; }
+.swipe[style*='-1'] img, .swipe[style*='1'] img { animation: push 0.85s infinite cubic-bezier(0.3, 0, 0.2, 1); }
+@keyframes swipe { 0%, 8% { transform: translateX(calc(-14 * var(--u))) rotate(-9deg); } 92%, 100% { transform: translateX(calc(14 * var(--u))) rotate(9deg); } }
+@keyframes push { 0%, 12% { transform: translateX(calc(var(--to) * -13 * var(--u))) rotate(calc(var(--to) * -4deg)); opacity: 1; } 70%, 88% { transform: translateX(calc(var(--to) * 15 * var(--u))) rotate(calc(var(--to) * 11deg)); opacity: 1; } 100% { transform: translateX(calc(var(--to) * 15 * var(--u))); opacity: 0; } }
+.tips .lean { animation: lean 0.24s infinite alternate ease-out; }
+.tips .lean svg { width: calc(24 * var(--u)); margin-bottom: calc(0.6 * var(--u)); }
+.tips.right .lean { scale: -1 1; }
+/* 別の画面から戻ってきた。暗くして、止まっていることを見せる */
+/* 伝票と、その上に押す判の、すぐ上に */
+.tips.back { padding-bottom: calc(var(--sb) + 71 * var(--u)); translate: none; background: rgb(20 26 48 / 0.5); }
+.tips.back p { font-size: calc(7 * var(--u)); padding: calc(2 * var(--u)) calc(6 * var(--u)); }
+@keyframes lean { from { transform: translateX(calc(3 * var(--u))); } to { transform: translateX(calc(-3 * var(--u))); } }
+
+/* ---- 門 (のれん) ---- */
+.gate { pointer-events: auto; background: linear-gradient(#0000 0 100%); overflow: hidden; }
+.noren { position: absolute; left: 50%; top: calc(-1 * var(--u)); height: 104%; width: max(100vw, calc(var(--n) * 25 * var(--u))); translate: -50% 0; display: flex; background: linear-gradient(transparent 7%, #1b3857 7%); }
+/* 布は、少しずつ重ねる。幅は、布 1 枚の幅に対して決める */
+.noren i { flex: 1; margin: 0 calc(-1.4% / var(--n)); background: #274466 center top / 100% 100% no-repeat; transform-origin: 50% 0; animation: sway 3.4s calc(var(--i) * -0.7s) infinite alternate ease-in-out; }
+@keyframes sway { from { transform: skewX(0.7deg) scaleY(1); } to { transform: skewX(-0.7deg) scaleY(0.996); } }
+.gate.open .noren { background: none; }
+.gate.open .noren i { animation: part 1s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+@keyframes part { 0% { transform: none; } 22% { transform: skewX(calc(var(--s) * -3deg)) scaleY(0.99); } 100% { transform: translateX(calc(var(--s) * (90% + 34vw))) rotate(calc(var(--s) * -26deg)) scale(1.35, 1.1); } }
+.card { position: absolute; left: 50%; top: 38.6%; width: calc(78 * var(--u)); translate: -50% 0; padding: calc(5 * var(--u)) calc(5 * var(--u)) calc(6 * var(--u)); background: var(--paper); border: calc(0.9 * var(--u)) solid var(--ink); border-radius: calc(1.2 * var(--u)); box-shadow: calc(1 * var(--u)) calc(1.4 * var(--u)) 0 rgb(15 20 40 / 0.4); text-align: center; font-size: calc(5.6 * var(--u)); cursor: pointer; }
+.card::before { content: ''; position: absolute; inset: calc(1.2 * var(--u)); border: calc(0.35 * var(--u)) solid var(--red); border-radius: calc(0.6 * var(--u)); pointer-events: none; }
+/* 吹き出しのしっぽ。札のふちと、同じ太さの線で */
+.card::after { content: ''; position: absolute; left: 50%; bottom: calc(-8.8 * var(--u)); width: calc(10 * var(--u)); height: calc(9 * var(--u)); margin-left: calc(-9 * var(--u)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cpath d='M12 0 72 84 66 0' fill='%23f7ecd2' stroke='%231d2237' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.gate .who { position: absolute; left: 50%; bottom: -13vh; height: max(43vh, calc(70 * var(--u))); translate: -58% 0; transform-origin: 50% 100%; animation: nod 2.4s infinite ease-in-out; }
+@keyframes nod { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg) scaleY(1.012); } }
+.gate.open .who { animation: away 0.42s forwards ease-in; }
+.card p { position: relative; line-height: 1.55; }
+.card p b { font-family: var(--who); font-weight: 700; color: var(--red); overflow-wrap: anywhere; }
+.card input { display: block; width: 100%; margin: calc(3 * var(--u)) 0 0; padding: calc(2.2 * var(--u)) calc(3 * var(--u)); font: 700 max(16px, calc(6 * var(--u))) var(--who); text-align: center; color: var(--ink); background: #fffaf0; border: calc(0.7 * var(--u)) solid var(--ink); border-radius: calc(0.8 * var(--u)); outline: none; user-select: text; -webkit-user-select: text; position: relative; }
+.card input:focus { box-shadow: 0 0 0 calc(0.9 * var(--u)) var(--gold); }
+.card em { display: block; min-height: 1.4em; font-size: calc(3.8 * var(--u)); font-style: normal; color: var(--red); }
+.card .go { position: relative; display: inline-block; margin-top: calc(3 * var(--u)); padding: calc(1.8 * var(--u)) calc(7 * var(--u)) calc(2.2 * var(--u)); background: var(--red); color: #fff7e4; border: calc(0.8 * var(--u)) solid var(--ink); border-radius: 9em; font: 400 calc(6 * var(--u)) var(--talk); animation: beat 1s infinite; cursor: pointer; }
+.card em + .go { margin-top: 0; }
+.gate.wait .go { animation: none; background: linear-gradient(90deg, var(--red) calc(var(--f, 0) * 100%), #8a4a3c 0); }
+.gate.wait .go span { display: block; white-space: nowrap; font-size: calc(5 * var(--u)); animation: simmer 0.9s infinite alternate ease-in-out; }
+@keyframes simmer { from { transform: translateY(6%); } to { transform: translateY(-6%); } }
+.gate.open .card { animation: away 0.4s forwards ease-in; }
+@keyframes away { to { transform: translateY(60vh) rotate(-8deg); opacity: 0; } }
+@keyframes beat { 0%, 100% { scale: 1; } 50% { scale: 1.045; } }
+
+/* ---- 題 ---- */
+.title .logo { position: absolute; left: 50%; top: calc(var(--st) + 3.4vh); width: calc(90 * var(--u)); translate: -50% 0; transform-origin: 50% 0; }
+.title.in .logo { animation: drop 0.9s 0.35s both cubic-bezier(0.3, 1.5, 0.5, 1), hang 3.8s 1.3s infinite ease-in-out; }
+.title .logo img { display: block; width: 100%; }
+.title .logo .nap, .title .logo .wake { position: absolute; right: calc(3.4 * var(--u)); bottom: 50.5%; width: calc(20 * var(--u)); transform-origin: 50% 100%; }
+.title .logo .nap { animation: doze 2.8s infinite ease-in-out; }
+.title .logo .wake { width: calc(14.5 * var(--u)); right: calc(5.5 * var(--u)); opacity: 0; }
+@keyframes doze { 0%, 100% { transform: none; } 50% { transform: scale(1.02, 1.045); } }
+@keyframes drop { from { transform: translateY(-140%) rotate(-7deg); } }
+@keyframes hang { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+.title .date { position: absolute; right: calc(50% - 46 * var(--u)); top: 33.5%; writing-mode: vertical-rl; font-size: calc(4.5 * var(--u)); line-height: 1.5; padding: calc(3 * var(--u)) calc(1.4 * var(--u)); background: var(--paper); border: calc(0.6 * var(--u)) solid var(--ink); letter-spacing: 0.06em; }
+.title .date span { display: block; }
+/* 二度目からは、日付のかわりに、成績の札。右が自分、左が番付の一番 */
+.title .tally { position: absolute; right: calc(50% - 46 * var(--u)); top: 33.5%; display: flex; flex-direction: row-reverse; font-size: calc(4.4 * var(--u)); line-height: 1.1; background: var(--paper); border: calc(0.6 * var(--u)) solid var(--ink); }
+.tally > div { width: 2.6em; padding-bottom: 0.55em; display: flex; flex-direction: column; align-items: center; }
+.tally > .top { border-right: calc(0.5 * var(--u)) solid var(--ink); animation: fadein 0.4s; }
+.tally > .day { border-right: calc(0.5 * var(--u)) solid var(--ink); }
+.tally > .day h3 { background: var(--gold); color: var(--ink); }
+.tally > .day p { font-family: var(--talk); margin-top: 0.6em; line-height: 1.25; }
+.tally > .day p small { font: 700 0.76em/1.3 var(--body); letter-spacing: 0; }
+.tally .eve { margin-top: auto; padding-top: 0.5em; text-align: center; line-height: 1; }
+.tally .eve small { display: block; font-size: 0.52em; margin-bottom: 0.2em; }
+.tally .eve .won { color: var(--red); font-size: 0.6em; margin: 0.25em 0 0; }
+.tally .eve b { margin: 0; font-size: calc(min(1, 2.4 / var(--len)) * 1em); }
+.tally h3 { align-self: stretch; padding: 0.35em 0 0.4em; background: var(--red); color: #fff7e4; border-bottom: calc(0.5 * var(--u)) solid var(--ink); font: 400 1.04em/1.1 var(--talk); text-align: center; }
+.tally > .top h3 { background: var(--ink); color: var(--gold); }
+.tally h3 small { display: block; font-size: 0.56em; }
+.tally p { writing-mode: vertical-rl; margin-top: 0.5em; line-height: 1.2; letter-spacing: 0.04em; white-space: nowrap; }
+.tally b { margin: 0.34em 0 0; font: 400 1.5em/1 var(--num); color: var(--red); }
+.tally b { font-size: calc(min(1.4, 2.58 / var(--len)) * 1em); }
+.tally em { display: inline-block; max-height: 6em; overflow: hidden; text-overflow: ellipsis; font: 700 1em var(--who); }
+.tally .book { font-size: 0.72em; margin-top: 0.9em; }
+.stamps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.16em; margin-top: 0.3em; }
+.stamps i { width: 0.66em; height: 0.66em; border-radius: 50%; border: calc(0.3 * var(--u)) dashed rgba(29, 34, 55, 0.55); }
+.stamps .on { background: var(--red); border: 0; box-shadow: inset 0 0 0 calc(0.3 * var(--u)) var(--red), inset 0 0 0 calc(0.6 * var(--u)) var(--paper); }
+@keyframes fadein { from { opacity: 0; } }
+.title.in .date, .title.in .tally { animation: fadeup 0.5s 1s both; }
+.title .foot { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 3.1vh); display: flex; flex-direction: column; align-items: center; gap: calc(1.7 * var(--u)); }
+.title.in .foot { animation: fadeup 0.5s 1.2s both; }
+@keyframes fadeup { from { transform: translateY(calc(8 * var(--u))); opacity: 0; } }
+.title .tel { position: absolute; left: calc(50% + 11 * var(--u)); bottom: calc(100% - 9 * var(--u)); width: calc(31 * var(--u)); }
+.title .tel .set { width: 100%; display: block; }
+.title .tel .ring { position: absolute; left: 6%; bottom: 82%; width: 104%; rotate: -8deg; }
+.title .ring { opacity: 0; }
+.title.ringing .set { animation: trill 0.09s 14 alternate; }
+.title.ringing .ring { animation: ringon 1.3s both, trill 0.11s 12 alternate; }
+.title.ringing .logo .nap { animation: ringoff 2.1s both, doze 2.8s infinite ease-in-out; }
+.title.ringing .logo .wake { animation: ringon 2.1s both, jolt 0.24s both; }
+@keyframes trill { from { transform: rotate(-4deg) translateY(-2%); } to { transform: rotate(4deg); } }
+@keyframes ringon { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ringoff { 0%, 99% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes jolt { 0% { transform: scale(1.1, 0.7); } 45% { transform: translateY(-16%) scale(0.95, 1.1); } 100% { transform: none; } }
+.title .go { background: var(--red); color: #fff7e4; border: calc(0.9 * var(--u)) solid var(--ink); border-radius: 9em; padding: calc(1.2 * var(--u)) calc(8 * var(--u)) calc(1.6 * var(--u)); font: 400 calc(6.6 * var(--u)) var(--talk); animation: beat 1s infinite; box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--paper); }
+.title .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(1.4 * var(--u)); font-size: calc(4.6 * var(--u)); white-space: nowrap; }
+.title .chips button { pointer-events: auto; cursor: pointer; border: calc(0.7 * var(--u)) solid var(--ink); border-radius: 9em; padding: calc(1 * var(--u)) calc(5 * var(--u)); background: var(--paper); font-size: 1em; }
+.title .chips .ask { background: var(--gold); font-family: var(--talk); }
+/* 2 つ並ぶときは、1 段に収める */
+.title .chips:has(.cont + .ask) { font-size: calc(3.7 * var(--u)); }
+.title .chips .cont:has(+ .ask), .title .chips .cont + .ask { padding: calc(1.2 * var(--u)) calc(2.6 * var(--u)); }
+.title .best { max-width: calc(92 * var(--u)); font-size: calc(3.7 * var(--u)); line-height: 1.3; background: var(--ink); color: var(--paper); padding: calc(0.4 * var(--u)) calc(3 * var(--u)) calc(0.6 * var(--u)); border-radius: calc(0.8 * var(--u)); white-space: nowrap; }
+.title .best b { font: 400 1.35em var(--num); margin: 0 0.08em; color: var(--gold); }
+/* 電話は取った。町が届くのを待っている */
+.title.busy .go { animation: simmer 0.9s infinite alternate ease-in-out; }
+.title.busy .chips { visibility: hidden; }
+/* 名前を書いているあいだは、電話が札に重なるので、しまう */
+.title:has(.sign) .tally { visibility: hidden; }
+/* 名前を書く欄。題と結びで使う */
+.sign { pointer-events: auto; display: flex; gap: calc(1.4 * var(--u)); justify-content: center; margin: calc(1 * var(--u)) 0; }
+.sign input { width: calc(40 * var(--u)); min-width: 0; padding: calc(1 * var(--u)) calc(2 * var(--u)); font: 700 max(16px, calc(4.6 * var(--u))) var(--who); color: var(--ink); background: #fffaf0; border: calc(0.6 * var(--u)) solid var(--ink); border-radius: calc(0.8 * var(--u)); outline: none; user-select: text; -webkit-user-select: text; }
+.sign input:focus { box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--gold); }
+.ui .sign button { padding: 0 calc(3.4 * var(--u)) calc(0.3 * var(--u)); background: var(--red); color: #fff7e4; border: calc(0.6 * var(--u)) solid var(--ink); border-radius: 9em; font: 400 calc(4.2 * var(--u)) var(--talk); white-space: nowrap; cursor: pointer; }
+.title .best em { display: inline-block; max-width: 7em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font: 700 1em var(--who); }
+.credit { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 0.9vh); text-align: center; font-size: max(10px, calc(2.7 * var(--u))); color: var(--paper); text-shadow: 0 0 calc(0.8 * var(--u)) var(--ink), 0 0 calc(0.8 * var(--u)) var(--ink), 0 0 calc(1.4 * var(--u)) var(--ink); }
+
+/* ---- 落とした・電話 ---- */
+.call .head { position: absolute; left: 0; right: 0; top: calc(var(--st) + 4.4 * var(--u)); display: flex; flex-direction: column; align-items: center; }
+.call .foot { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 3vh); display: flex; flex-direction: column; align-items: center; gap: calc(2.6 * var(--u)); }
+.call .why { background: var(--ink); color: var(--paper); font: 400 calc(min(6.4, 80 / var(--len)) * var(--u)) / 1.3 var(--talk); padding: calc(0.8 * var(--u)) calc(4 * var(--u)) calc(1 * var(--u)); rotate: -2deg; white-space: nowrap; }
+.near { position: relative; width: calc(82 * var(--u)); height: calc(23 * var(--u)); margin-top: calc(4.6 * var(--u)); }
+.near i, .near img { position: absolute; }
+.near .line { left: 0; right: calc(9 * var(--u)); top: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 9em; background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); }
+.near .done { left: 0; width: calc((100% - 9 * var(--u)) * var(--f)); top: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 9em; background: var(--red); border: calc(0.7 * var(--u)) solid var(--ink); }
+.near .x { left: calc((100% - 9 * var(--u)) * var(--f) - 3.6 * var(--u)); top: calc(0.9 * var(--u)); width: calc(7.2 * var(--u)); height: calc(7.2 * var(--u)); }
+.near .x::before, .near .x::after { content: ''; position: absolute; inset: 40% 0; background: var(--red); outline: calc(0.6 * var(--u)) solid var(--paper); rotate: 45deg; }
+.near .x::after { rotate: -45deg; outline: none; }
+.near .to { right: calc(-3 * var(--u)); top: calc(-3 * var(--u)); width: calc(19 * var(--u)); }
+.near p { position: absolute; left: 0; top: calc(8.6 * var(--u)); white-space: nowrap; background: var(--ink); color: var(--paper); font-size: calc(4.4 * var(--u)); line-height: 1.3; padding: calc(0.8 * var(--u)) calc(3.4 * var(--u)) calc(0.9 * var(--u)); border-radius: calc(0.8 * var(--u)); }
+.near p b { font: 400 calc(9 * var(--u)) / 1 var(--num); color: var(--gold); margin: 0 0.08em; }
+/* 数字が大きいぶん、下の札に重ならないように */
+.near.close { height: calc(27.5 * var(--u)); }
+.near.close p { background: var(--red); rotate: -1.5deg; }
+.near.close p b { font-size: calc(13 * var(--u)); color: #ffe08a; }
+.lost { margin-top: calc(3.4 * var(--u)); display: flex; flex-direction: column; align-items: center; }
+.lost:empty { display: none; }
+.lost .n { background: var(--paper); border: calc(0.9 * var(--u)) solid var(--ink); border-radius: calc(1 * var(--u)); padding: 0 calc(5 * var(--u)) calc(1 * var(--u)); font-size: calc(5.4 * var(--u)); white-space: nowrap; }
+.lost .n b { font: 400 calc(15 * var(--u)) / 1.1 var(--num); color: var(--red); margin-right: 0.04em; }
+.lost .gone { margin-top: calc(1 * var(--u)); font-size: calc(4 * var(--u)); background: var(--paper); border: calc(0.45 * var(--u)) solid var(--ink); padding: calc(0.3 * var(--u)) calc(2.6 * var(--u)) calc(0.4 * var(--u)); white-space: nowrap; }
+.lost .gone b { font: 400 1.35em / 1 var(--num); color: var(--red); margin: 0 0.08em; }
+.lost .miss { background: var(--gold); }
+.lost .miss b { font: 700 1em var(--who); color: inherit; }
+.call .phone { position: relative; width: calc(94 * var(--u)); height: calc(38 * var(--u)); }
+.call .tel { position: absolute; left: calc(-1 * var(--u)); bottom: 0; width: calc(37 * var(--u)); animation: shake 0.09s infinite alternate; transform-origin: 50% 90%; }
+@keyframes shake { from { transform: rotate(-3.4deg); } to { transform: rotate(3.4deg) translateY(-1%); } }
+.call .ring { position: absolute; left: calc(-1 * var(--u)); top: calc(-5 * var(--u)); width: calc(34 * var(--u)); rotate: -9deg; animation: shake 0.11s infinite alternate; }
+.call .say { position: absolute; right: 0; top: calc(3 * var(--u)); width: calc(58 * var(--u)); min-height: calc(25 * var(--u)); display: flex; align-items: center; background: #fffaf0; border: calc(0.9 * var(--u)) solid var(--ink); border-radius: calc(5 * var(--u)); padding: calc(2 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) calc(4 * var(--u)); }
+.call .say::before { content: ''; position: absolute; left: calc(-5 * var(--u)); bottom: calc(4 * var(--u)); border: calc(2.6 * var(--u)) solid transparent; border-right-color: var(--ink); }
+.call .say::after { content: ''; position: absolute; left: calc(-3.4 * var(--u)); bottom: calc(4.5 * var(--u)); border: calc(2.1 * var(--u)) solid transparent; border-right-color: #fffaf0; }
+.call .say p { font: 400 calc(min(5.8, 48 / var(--len)) * var(--u)) / 1.45 var(--talk); white-space: nowrap; }
+.answer, .retry { background: var(--red); color: #fff7e4; border: calc(1 * var(--u)) solid var(--ink); text-align: center; }
+.answer { border-radius: calc(2.4 * var(--u)); box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--paper), 0 calc(2 * var(--u)) 0 calc(0.8 * var(--u)) rgb(29 34 55 / 0.45); width: calc(88 * var(--u)); padding: calc(1.6 * var(--u)) 0 calc(2 * var(--u)); animation: beat 0.8s infinite; }
+.answer span { display: block; font: 400 calc(min(8.2, 78 / var(--len)) * var(--u)) / calc(10 * var(--u)) var(--talk); white-space: nowrap; }
+.answer small { font-size: calc(3.6 * var(--u)); opacity: 0.9; }
+.call .retry { border-radius: 9em; box-shadow: 0 0 0 calc(0.7 * var(--u)) var(--paper); padding: calc(1.4 * var(--u)) calc(7 * var(--u)) calc(1.7 * var(--u)); font: 400 calc(6.2 * var(--u)) var(--talk); animation: fadeup 0.2s both, beat 0.8s 0.2s infinite; }
+.call .retry small, .call .answer small { display: block; font: 700 calc(3.7 * var(--u)) / 1.35 var(--body); }
+.call .retry small b, .call .answer small b { font: 400 1.45em / 1 var(--num); color: #ffe08a; margin: 0 0.08em; }
+.call .retry:has(small) { border-radius: calc(5 * var(--u)); }
+/* 転んですぐの、ボタンの上。塔が地面に落ちてから出る */
+.call .foot .gone { visibility: hidden; font-size: calc(4.6 * var(--u)); background: var(--paper); border: calc(0.6 * var(--u)) solid var(--ink); padding: calc(0.2 * var(--u)) calc(3.4 * var(--u)) calc(0.5 * var(--u)); white-space: nowrap; rotate: -1.2deg; }
+.call .foot .gone b { font: 400 1.9em / 1 var(--num); color: var(--red); margin: 0 0.08em; }
+.call.down .foot .gone { visibility: visible; animation: slam 0.24s 0.2s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+.call .first { pointer-events: auto; margin-top: calc(1 * var(--u)); background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); border-radius: 9em; padding: calc(0.9 * var(--u)) calc(5 * var(--u)) calc(1.1 * var(--u)); font-size: calc(4.2 * var(--u)); cursor: pointer; }
+.call.in .why { animation: slam 0.2s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+/* 「あと何 m」は、積み荷が地面に落ちてから。飛んでいる猫の顔に、重ねない */
+.call .near { visibility: hidden; }
+.call.down .near, .call.ringing .near { visibility: visible; }
+.call.down .near { animation: slam 0.24s 0.08s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+.call.ringing .n { animation: slam 0.26s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+.call.ringing .gone { animation: fadeup 0.24s 0.2s both; }
+.call.ringing .phone { animation: fadeup 0.24s 0.1s both; }
+.call.ringing .answer { animation: fadeup 0.24s 0.18s both, beat 0.8s 0.5s infinite; }
+.call.ringing .first { animation: fadeup 0.24s 0.3s both; }
+@keyframes slam { from { transform: scale(1.5) rotate(3deg); opacity: 0; } }
+
+/* ---- 伝票 ---- */
+/* 乗り手のそばの自転車と猫にかからないように、少し縮めて、右へ寄せる */
+.slip .paper { --u: calc(var(--v) * 0.86); right: calc(50% - 47.5 * var(--v)); bottom: calc(var(--sb) + 2.4vh); }
+.slip .paper { position: absolute; width: calc(62 * var(--u)); background: var(--paper); border: calc(0.8 * var(--u)) solid var(--ink); padding: calc(3.4 * var(--u)) calc(4.6 * var(--u)) calc(2.6 * var(--u)); rotate: 1.2deg; box-shadow: calc(1 * var(--u)) calc(1.4 * var(--u)) 0 rgb(29 34 55 / 0.35); background-image: linear-gradient(#0000 calc(100% - 1px), #c9b88f 0); background-size: 100% calc(8 * var(--u)); }
+.slip .paper::before { content: ''; position: absolute; inset: calc(1 * var(--u)); border: calc(0.3 * var(--u)) solid var(--red); pointer-events: none; }
+.slip .row { display: flex; align-items: baseline; gap: calc(2 * var(--u)); font-size: calc(5 * var(--u)); }
+.slip .row i { flex: 1; border-bottom: calc(0.4 * var(--u)) dotted var(--ink); }
+.slip .row b { font: 400 calc(6.4 * var(--u)) var(--num); }
+.slip .big b { font-size: calc(15 * var(--u)); line-height: 1; color: var(--red); }
+.slip .note { white-space: nowrap; font: 400 calc(min(5.4, 49 / var(--len)) * var(--u)) var(--talk); color: var(--teal); margin-top: calc(0.8 * var(--u)); }
+.slip .note.short { color: var(--red); }
+.slip .note b { font: 400 1.1em / 1 var(--num); }
+.slip .chain { font-size: calc(min(4.4, 44 / var(--len)) * var(--u)); margin-top: calc(0.6 * var(--u)); white-space: nowrap; }
+.slip .chain b { font-size: 1.45em; color: var(--red); }
+/* 伝票のしめ。この 1 軒で上がった評判 */
+.slip .fame { background: var(--ink); color: #fff7e4; margin: calc(1.2 * var(--u)) calc(-1.8 * var(--u)) 0; padding: 0 calc(1.8 * var(--u)) calc(0.6 * var(--u)); }
+.slip .fame i { border-color: transparent; }
+.slip .fame b { font-size: calc(8.6 * var(--u)); line-height: 1.2; color: var(--gold); }
+.slip.in .fame { animation: slam 0.24s 0.55s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+/* 新しい判をもらうと、判取帳の数が増える。左の角に出す */
+/* 上のふちに、左から、判取帳・大盛・無傷 */
+.slip .book { position: absolute; left: calc(-1 * var(--u)); top: calc(-5.6 * var(--u)); rotate: -2deg; font: 400 calc(3.8 * var(--u)) / 1.3 var(--talk); background: var(--gold); border: calc(0.6 * var(--u)) solid var(--ink); padding: calc(0.3 * var(--u)) calc(2 * var(--u)) calc(0.5 * var(--u)); white-space: nowrap; }
+.slip .book b { font: 400 1.2em / 1 var(--num); color: var(--red); }
+.slip.in .book { animation: slam 0.24s 0.9s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+.slip .stamp { position: absolute; left: 30%; top: calc(4.6 * var(--u)); width: calc(17 * var(--u)); height: calc(17 * var(--u)); display: grid; place-items: center; text-align: center; border: calc(1 * var(--u)) solid var(--red); border-radius: 50%; color: var(--red); font: 400 calc(5.6 * var(--u)) / 1.05 var(--talk); rotate: -14deg; mix-blend-mode: multiply; opacity: 0.86; }
+.slip .stamp.pale { border-color: var(--blue); color: var(--blue); }
+/* 大盛は、無傷のとなり。数字に重ねない */
+.slip .stamp.feast { left: auto; right: calc(14.6 * var(--u)); top: calc(-11.4 * var(--u)); font-size: calc(7.4 * var(--u)); letter-spacing: -0.04em; background: var(--red); color: #fff7e4; border-color: var(--red); box-shadow: inset 0 0 0 calc(0.8 * var(--u)) var(--red), inset 0 0 0 calc(1.3 * var(--u)) #fff7e4; mix-blend-mode: normal; opacity: 1; scale: 1.12; }
+/* 無傷の判は、四角。伝票の角に押す。結びの「無傷」と同じ形 */
+.slip .whole { position: absolute; right: calc(-1.2 * var(--u)); top: calc(-8.4 * var(--u)); width: calc(12.6 * var(--u)); height: calc(12.6 * var(--u)); display: grid; place-items: center; text-align: center; background: var(--red); color: #fff7e4; border-radius: calc(1.8 * var(--u)); font: 400 calc(5.2 * var(--u)) / 1.02 var(--talk); rotate: 7deg; box-shadow: 0 0 0 calc(0.7 * var(--u)) var(--paper); }
+/* 長いセリフは、右の端から 3u あけて、内へ寄せる */
+.slip .say { position: absolute; left: min(60%, 100% - (7.8 + 2.7 * var(--len)) * var(--u)); top: 28.4%; translate: -50% 0; white-space: nowrap; background: #fffaf0; border: calc(0.8 * var(--u)) solid var(--ink); border-radius: calc(4 * var(--u)); padding: calc(1.4 * var(--u)) calc(4 * var(--u)); font: 400 calc(5.4 * var(--u)) var(--talk); }
+/* 吹き出しの先。しゃべっている人の頭まで伸ばす (Ui.voiceAt) */
+.slip .tail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.slip .tail path { fill: none; stroke: var(--ink); stroke-width: calc(1.6 * var(--u)); stroke-linejoin: round; }
+.slip .tail path:last-child { fill: #fffaf0; stroke: none; }
+.slip.in .tail { animation: fadein 0.12s 0.14s both; }
+.slip.in .paper { animation: rise 0.34s both cubic-bezier(0.2, 1.3, 0.5, 1); }
+.slip.in .say { animation: slam 0.24s both cubic-bezier(0.2, 1.4, 0.5, 1); }
+.slip.in .stamp { animation: stamp 0.2s 0.3s both ease-in; }
+.slip.in .whole { animation: stamp 0.2s 0.52s both ease-in; }
+@keyframes rise { from { transform: translateY(70vh); } }
+@keyframes stamp { from { transform: scale(2.6); opacity: 0; } }
+
+/* ---- 結び ---- */
+.end { pointer-events: auto; background: #f0805a; }
+.end .bg { position: absolute; inset: -2%; background: var(--tall) 50% 60% / cover; }
+/* 紙を引き終わるまでは、まだ暗い */
+.end.in .bg { animation: dawn 2.6s 0.42s both ease-out; }
+@keyframes dawn { from { filter: brightness(0.35) saturate(0.6); transform: translateY(5%) scale(1.06); } }
+.end .fg { position: absolute; left: 50%; bottom: calc(var(--sb) + 13.5vh + 17 * var(--u)); width: calc(98 * var(--u)); translate: -50% 0; }
+.end .fg img { width: 100%; display: block; }
+.end .fg .ground { position: absolute; left: 3%; right: 2%; bottom: -1.6%; height: 4%; background: radial-gradient(closest-side, rgb(38 34 66 / 0.55), rgb(38 34 66 / 0)); }
+.end .fg .men, .end .fg .tail, .end .fg .head { position: absolute; }
+.end .fg .men { left: 45.98%; top: 25.44%; width: 4.5%; animation: slurp 1.5s infinite cubic-bezier(0.3, 0, 0.3, 1); }
+@keyframes slurp { 0%, 100% { transform: none; } 45%, 60% { transform: translateY(-7%); } }
+.end .fg .tail { left: 61.4%; top: 62.44%; width: 4.58%; transform-origin: 87% 97%; animation: tail 1.7s infinite alternate ease-in-out; }
+@keyframes tail { from { transform: none; } to { transform: rotate(-7deg); } }
+.end .fg .head { left: 62.58%; top: 34.89%; width: 16.31%; transform-origin: 54% 97%; animation: nodding 1.05s infinite alternate ease-in-out; }
+@keyframes nodding { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+.end.in .fg { animation: fadeup 0.8s 0.8s both; }
+/* 左上から、音の札の下に入らない所まで下げる */
+.end .top { position: absolute; left: 0; right: 0; top: calc(var(--st) + max(8vh, 56px)); text-align: center; }
+.end.full .top { top: calc(var(--st) + 2.2vh); }
+.end.in .top { animation: fadeup 0.7s 1.4s both; }
+.end .top .full { width: calc(52 * var(--u)); display: block; margin: 0 auto calc(-1 * var(--u)); }
+.end .lead { display: inline-block; background: var(--ink); color: #fff7e4; font-size: calc(4.8 * var(--u)); padding: calc(0.3 * var(--u)) calc(3.4 * var(--u)) calc(0.5 * var(--u)); }
+.end .total { display: table; position: relative; margin: calc(1.4 * var(--u)) auto 0; background: var(--paper); border: calc(0.9 * var(--u)) solid var(--ink); border-radius: calc(1 * var(--u)); padding: 0 calc(7 * var(--u)) calc(2.6 * var(--u)); font-size: calc(6 * var(--u)); }
+.end .total p { font-size: calc(4.8 * var(--u)); padding-top: calc(1 * var(--u)); }
+.end .total b { display: block; font: 400 calc(19 * var(--u)) / 1 var(--num); color: var(--red); }
+.end .total small { display: block; font: 400 calc(5 * var(--u)) / 1.2 var(--talk); }
+.end .seal { position: absolute; right: calc(1.6 * var(--u)); top: calc(-2.2 * var(--u)); width: calc(14 * var(--u)); height: calc(14 * var(--u)); display: grid; place-items: center; background: var(--red); color: #fff7e4; border-radius: calc(2 * var(--u)); font: 400 calc(5.8 * var(--u)) / 1.02 var(--talk); rotate: 8deg; box-shadow: 0 0 0 calc(0.7 * var(--u)) var(--paper); }
+.end.in .seal { animation: stamp 0.22s 2.3s both ease-in; }
+.end .new { display: table; margin-inline: auto; position: relative; background: var(--gold); border: calc(0.6 * var(--u)) solid var(--ink); padding: calc(0.2 * var(--u)) calc(3 * var(--u)); font-size: calc(4.2 * var(--u)); rotate: -1.6deg; margin-top: calc(1.6 * var(--u)) !important; }
+.end ul { display: flex; justify-content: center; gap: calc(2 * var(--u)); margin-top: calc(2 * var(--u)) !important; }
+.end ul li { width: calc(14 * var(--u)); position: relative; }
+.end ul img { width: 100%; display: block; }
+.end ul b { position: absolute; left: 50%; bottom: calc(-2.4 * var(--u)); translate: -50% 0; background: var(--ink); color: var(--paper); font: 400 calc(4.6 * var(--u)) / 1.35 var(--num); padding: 0 calc(1.8 * var(--u)); border-radius: calc(0.6 * var(--u)); }
+.end ul .m { position: absolute; left: calc(-0.8 * var(--u)); top: calc(-0.6 * var(--u)); width: calc(5 * var(--u)); height: calc(5 * var(--u)); display: grid; place-items: center; background: var(--red); color: #fff7e4; border-radius: 50%; font: 400 calc(3.4 * var(--u)) / 1 var(--talk); rotate: -9deg; box-shadow: 0 0 0 calc(0.45 * var(--u)) var(--paper); }
+.end ul .m.w { left: auto; right: calc(-0.8 * var(--u)); border-radius: calc(0.9 * var(--u)); rotate: 8deg; }
+/* まだの客は、うすい一色刷り。透かすと、朝日が顔に出る */
+.end ul .none img { filter: grayscale(1) contrast(0.42) brightness(1.24) sepia(0.28); }
+.end ul .none b { color: rgb(247 236 210 / 0.6); }
+.end .hint { display: flex; justify-content: center; gap: calc(1.6 * var(--u)); margin: calc(4.2 * var(--u)) auto 0; font-size: calc(3.4 * var(--u)); white-space: nowrap; }
+.end .hint span { background: var(--ink); color: #fff7e4; padding: calc(0.3 * var(--u)) calc(2.4 * var(--u)) calc(0.5 * var(--u)); }
+.end .hint .book { background: var(--gold); color: var(--ink); }
+.end .hint .book b { font: 400 1.15em var(--num); }
+/* 下から、ボタン・次の目あて・番付。--foot は、番付の下にある物の高さ */
+.end { --foot: 27; }
+.end .go { display: flex; align-items: center; gap: calc(3.4 * var(--u)); }
+.end .board { position: absolute; left: 50%; bottom: calc(var(--sb) + 3.4vh + var(--foot) * var(--u)); translate: -50% 0; width: calc(92 * var(--u)); }
+.end .board:empty { display: none; }
+.end .board { background: var(--paper); border: calc(0.7 * var(--u)) solid var(--ink); padding: calc(3 * var(--u)) calc(1 * var(--u)) calc(0.6 * var(--u)); font-size: calc(3.7 * var(--u)); }
+.end .board ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 見出しは、枠の上に貼った札 */
+.end .board h3 { position: absolute; left: 50%; top: calc(-3.4 * var(--u)); translate: -50% 0; background: var(--ink); color: #fff7e4; padding: 0 calc(3 * var(--u)) calc(0.3 * var(--u)); font: 400 calc(4.2 * var(--u)) / 1.35 var(--talk); white-space: nowrap; }
+.end .board h3 small { font: 400 calc(3 * var(--u)) var(--body); }
+.end .board li + li { border-left: calc(0.35 * var(--u)) dotted var(--ink); }
+.end .board li { text-align: center; padding: 0 calc(0.8 * var(--u)); font-family: var(--who); font-weight: 700; }
+.end .board li b { color: var(--red); }
+/* 長い名前は字を小さくして、それでも入らなければ「…」 */
+.end .board li span { display: block; font-size: calc(max(2.8, min(3.7, 27 / var(--len))) * var(--u)); line-height: calc(4.8 * var(--u)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.end .board li i { font: 400 0.9em var(--num); margin-right: 0.7em; }
+.end .board li b { font: 400 1.5em / 1.1 var(--num); }
+.end .board li.me { background: var(--gold); }
+.end .board > p { text-align: center; font-size: 0.9em; }
+.end .board > .now { font: 400 calc(4.6 * var(--u)) var(--talk); margin-top: calc(0.6 * var(--u)); }
+.end .board > .now b { font: 400 1.6em / 1 var(--num); color: var(--red); margin: 0 0.12em; }
+/* 雪の上なので、題の画面とは白黒を逆にする */
+.end .credit { color: var(--ink); text-shadow: 0 0 calc(0.8 * var(--u)) var(--paper), 0 0 calc(0.8 * var(--u)) var(--paper), 0 0 calc(0.4 * var(--u)) var(--paper); }
+.end .foot { position: absolute; left: 50%; bottom: calc(var(--sb) + 4vh); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: calc(2.8 * var(--u)); }
+.end .foot button { background: var(--red); color: #fff7e4; border: calc(0.9 * var(--u)) solid var(--ink); border-radius: 9em; box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--paper); padding: calc(1.8 * var(--u)) calc(8 * var(--u)) calc(2.2 * var(--u)); font: 400 calc(6.2 * var(--u)) / 1.2 var(--talk); white-space: nowrap; cursor: pointer; }
+.end .foot .onward b { font: 400 1.2em / 1 var(--num); color: var(--gold); margin: 0 0.1em 0 0.25em; }
+/* 次の周へ続けられるときは、そちらが主役 */
+.end .foot .onward { padding-inline: calc(5 * var(--u)); }
+.end .foot .onward + .again { background: var(--paper); color: var(--ink); font-size: calc(4.6 * var(--u)); padding: calc(1.6 * var(--u)) calc(3.6 * var(--u)) calc(1.9 * var(--u)); }
+.end .aim { font: 400 calc(min(5.4, 84 / var(--len)) * var(--u)) / 1.3 var(--talk); white-space: nowrap; background: var(--ink); color: #fff7e4; padding: calc(0.4 * var(--u)) calc(3.4 * var(--u)) calc(0.7 * var(--u)); rotate: -1deg; }
+.end .aim b { font: 400 1.25em / 1 var(--num); color: var(--gold); margin: 0 0.1em; }
+.end.in .foot { animation: comeup 0.5s 2.3s both; }
+/* 見えるまでは、押せない */
+@keyframes comeup { from { transform: translateY(calc(8 * var(--u))); opacity: 0; visibility: hidden; } }
+
+/* 「おかえり」の札は短い。しっぽが届くように、女将のすぐ上に置く */
+@media (max-aspect-ratio: 4/5) {
+  button.card { top: auto; bottom: 32.5%; }
+}
+
+/* ---- 縦だが、背の低い画面 ---- */
+@media (min-aspect-ratio: 13/25) and (max-aspect-ratio: 4/5) {
+  .card { top: 37%; }
+  button.card { top: auto; bottom: 26.5%; }
+  .noren { top: calc(-1 * var(--u) - 14px); height: 109%; }
+  .gate .who { height: 64vh; bottom: -41vh; }
+  .title .date { top: 32%; font-size: calc(3.6 * var(--u)); padding: calc(2 * var(--u)) calc(1.2 * var(--u)); }
+  .title .tally { top: 32%; font-size: calc(3.6 * var(--u)); }
+  /* 電話の場面。上の札と下の電話を縮めて、猫をかぶった顔を、あいだに見せる */
+  .call .head { top: calc(var(--st) + 3 * var(--u)); }
+  .call .near { --u: calc(var(--v) * 0.8); margin-top: calc(4 * var(--u)); }
+  .call .lost { --u: calc(var(--v) * 0.78); margin-top: calc(2 * var(--u)); }
+  .call .lost .gone:has(+ .miss) { display: none; }
+  .call .foot { bottom: calc(var(--sb) + 2.2vh); gap: calc(2 * var(--u)); }
+  .call .phone { --u: calc(var(--v) * 0.8); }
+  .call .answer { --u: calc(var(--v) * 0.86); }
+  /* 伝票は、おじぎする人と、せいろの上で喜ぶ猫に、かぶらない大きさで */
+  .slip .paper { --u: calc(var(--v) * 0.78); right: calc(50% - 47.5 * var(--v)); bottom: calc(var(--sb) + 1.6vh); }
+  .tips.back { padding-bottom: calc(var(--sb) + 63 * var(--u)); }
+  .end .top, .end.full .top { top: calc(var(--st) + 1.4vh); scale: 0.8; transform-origin: 50% 0; }
+  .end .fg { width: calc(80 * var(--u)); }
+}
+
+/* ---- 横の画面 ---- */
+@media (min-aspect-ratio: 4/5) {
+  .title .logo { left: max(47 * var(--u), 50% - 78 * var(--u)); width: calc(90 * var(--u)); }
+  .title .date, .title .tally { right: max(3vw, 50% - 132 * var(--u)); top: 17%; }
+  .title .foot { left: 50%; right: 0; align-items: center; }
+  .title .tel { left: calc(50% - 6 * var(--u)); }
+  .credit { text-align: left; left: max(3vw, 20px); }
+  .tips .swipe { translate: 21vw 0; }
+  .tips.back { padding-bottom: calc(var(--sb) + 9vh); }
+  /* 高い塔は、画面の上まで届く。進み具合と客は、塔と、参道の奥の鐘楼の右に出す */
+  .way { left: clamp(50% + 24 * var(--u), 97vw - 47 * var(--u), 50% + 54 * var(--u)); right: max(3vw + 17 * var(--u), 50% - 107 * var(--u)); }
+  .face { left: auto; right: max(3vw, 50% - 122 * var(--u)); }
+  .sum { left: auto; right: max(3vw + 18 * var(--u), 50% - 103 * var(--u)); }
+  /* 札は、屋号の真下 (--sign)。しっぽは、左上の女将の口へ。女将は、屋号の左の、空いている所 (--free) に立つ */
+  .card { left: calc(var(--sign) * 100%); top: 67%; translate: -50% -50%; }
+  .card::after { left: calc(-9.3 * var(--u)); bottom: auto; top: 12%; margin: 0; transform: rotate(90deg); }
+  .gate .who { left: calc(var(--free) * 52%); bottom: -34vh; height: 116vh; translate: -50% 0; }
+  .call .head { right: auto; left: max(3vw, 20px); align-items: flex-start; }
+  .call .foot { left: auto; right: max(3vw, 20px); }
+  .lost { align-items: flex-start; }
+  .slip .paper { --u: var(--v); right: max(4vw, 20px); }
+  .slip .say { left: 55%; top: 24%; }
+  .end .bg { background: var(--wide) 50% 40% / cover; }
+  .end .top, .end.full .top { right: 50%; top: calc(var(--st) + 2.6vh); }
+  .end .fg { left: 70%; bottom: 0; width: calc(118 * var(--u)); }
+  .end .board { left: 25%; bottom: calc((var(--foot) + 5) * var(--u)); width: calc(76 * var(--u)); }
+  .end .foot { left: 25%; bottom: calc(5 * var(--u) + 14px); }
+}
+@media (min-aspect-ratio: 4/5) and (max-height: 520px) {
+  /* 題字は、店の看板の上に収める */
+  .title .logo { top: calc(var(--st) + 1.2vh); width: calc(77 * var(--u)); }
+  /* 左の柱には、もう余りがない。番付は、右の空へ */
+  .end .board { left: 61%; bottom: auto; top: calc(var(--st) + 6.4 * var(--u)); width: calc(84 * var(--u)); }
+  .end .hint { display: none; }
+}
+
+/* ---- 端末で「動きを減らす」を選んでいる人には、震えと、ちらつきを止める ---- */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes shiver { from, to { transform: none; } }
+  @keyframes heave { from, to { transform: none; } }
+  @keyframes swing { from, to { transform: none; } }
+  @keyframes hum { from, to { transform: none; } }
+  @keyframes wob { from, to { transform: none; } }
+  @keyframes quake { from, to { transform: none; } }
+  @keyframes shake { from, to { transform: none; } }
+  @keyframes trill { from, to { transform: none; } }
+  @keyframes jolt { from, to { transform: none; } }
+  @keyframes hang { from, to { transform: none; } }
+  @keyframes drop { from { opacity: 0; } }
+  @keyframes stake { from, to { background: var(--red); } }
+  @keyframes reel { from, to { box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--red); } }
+  @keyframes reel2 { from, to { box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--gold); } }
+}

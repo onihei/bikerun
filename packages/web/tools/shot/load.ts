@@ -1,0 +1,55 @@
+/** はじめて開いた人が、何を何 MB 読んで、いつ触れるようになるか。 tsx tools/shot/load.ts [Mbps] [遅れms] */
+import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
+
+const req = createRequire(process.env.PW_DIR ?? import.meta.url)
+const { chromium } = req('playwright-core') as typeof import('playwright-core')
+const [mbps = '10', rtt = '60'] = process.argv.slice(2)
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const browser = await chromium.launch({ executablePath: existsSync(CHROME) ? CHROME : undefined, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] })
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage()
+const cdp = await page.context().newCDPSession(page)
+await cdp.send('Network.enable')
+await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
+await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: Number(rtt), downloadThroughput: (Number(mbps) * 1e6) / 8, uploadThroughput: 1e6 / 8 })
+const size = new Map<string, number>()
+const url = new Map<string, string>()
+cdp.on('Network.responseReceived', (e) => url.set(e.requestId, e.response.url))
+const done = new Map<string, string>()
+cdp.on('Network.loadingFinished', (e) => {
+  size.set(e.requestId, e.encodedDataLength)
+  done.set(url.get(e.requestId) ?? '', at())
+})
+const t0 = Date.now()
+const at = () => ((Date.now() - t0) / 1000).toFixed(1)
+const sum = () => [...size.values()].reduce((a, b) => a + b, 0) / 1e6
+void page.goto((process.env.URL_BASE ?? 'http://localhost:5191/') + '?debug')
+await page.waitForSelector('.gate:not([hidden]) .card', { timeout: 40000 })
+console.log(`札が出る: ${at()} 秒 (${sum().toFixed(1)} MB)`)
+await page.waitForSelector('.gate.drawn', { timeout: 40000 })
+console.log(`のれんの絵がそろう: ${at()} 秒 (${sum().toFixed(1)} MB)`)
+await page.screenshot({ path: 'shots/load-1.png' })
+// せっかちな人。支度ができる前に、名を書いてくぐろうとする
+await page.fill('.gate input', 'せっかち')
+await page.click('.gate button.go', { force: true })
+await page.waitForTimeout(1500)
+await page.screenshot({ path: 'shots/load-2.png' })
+await page.waitForSelector('body[data-ready]', { timeout: 40000 })
+console.log(`くぐれる: ${at()} 秒 (${sum().toFixed(1)} MB)`)
+const town = page
+  .waitForFunction(() => (window as any).__game?.assets.has(0), undefined, { timeout: 60000, polling: 50 })
+  .then(() => console.log(`走り出せる: ${at()} 秒 (${sum().toFixed(1)} MB)`))
+const late = page
+  .waitForFunction(() => performance.getEntriesByType('resource').some((r) => /guest0/.test(r.name) && (r as any).responseEnd > 0), undefined, { timeout: 60000, polling: 50 })
+  .then(() => console.log(`客の絵まで届く: ${at()} 秒 (${sum().toFixed(1)} MB)`))
+await page.waitForTimeout(400)
+await page.screenshot({ path: 'shots/load-3.png' })
+await page.waitForTimeout(1600)
+await page.screenshot({ path: 'shots/load-4.png' })
+await Promise.all([town, late])
+await page.waitForLoadState('networkidle', { timeout: 40000 }).catch(() => {})
+console.log(`読み終わる: ${at()} 秒 (${sum().toFixed(1)} MB)`)
+console.log('音が届く:', [...done].filter(([u]) => /\.m4a$/.test(u)).map(([u, t]) => `${u.replace(/.*\//, '')} ${t}`).join('  '))
+const top = [...size].map(([k, v]) => [url.get(k) ?? '?', v] as const).sort((a, b) => b[1] - a[1])
+for (const [u, v] of top.slice(0, 14)) console.log(`  ${(v / 1024).toFixed(0).padStart(6)} KB ${u.replace(/^https?:\/\/[^/]+/, '')}`)
+await browser.close()

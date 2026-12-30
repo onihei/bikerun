@@ -1,0 +1,7 @@
+"""のぼり。風の向きが、遠くからでも見えるように"""
+import json
+A, B = 'art/raw/_style_a.png', 'art/raw/_style_b.png'
+S = ("Drawing style: a printed page of a 1958 Japanese boys' magazine cut-out paper-model supplement, exactly the drawing style of the reference images: flat printed illustration, bold dark-navy ink outlines, limited spot inks (vermilion red, mustard yellow, teal green, deep navy) on cream paper, coarse halftone dots for shading, slight colour misregistration, and a thin even cream paper border around the silhouette as if cut out with scissors. No drop shadow, no ground, nothing behind the subject: fully transparent background. ")
+J = [dict(out='art/raw/nobori.png', size='1536x1024', quality='high', background='transparent', refs=[A, B], prompt=S +
+    "Five separate tall narrow nobori banners in one row with wide empty gaps between them, each seen straight from the front, each hanging from its own thin upright green bamboo pole with a short crossbar at the top, all exactly the same height, complete from the top of the pole to the foot of the pole. Each cloth is a long vertical strip with bold white or red brush lettering written vertically from top to bottom, every character correct and clearly legible. From left to right: 1) vermilion cloth, cream letters 「大売出し」; 2) teal green cloth, cream letters 「年の市」; 3) deep navy cloth, cream letters 「屋形船」; 4) cream cloth with a vermilion border, vermilion letters 「初詣」; 5) mustard yellow cloth, navy letters 「甘酒」. Nothing else.")]
+json.dump(J, open('art/jobs14.json', 'w'), ensure_ascii=False, indent=1)

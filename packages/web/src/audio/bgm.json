@@ -1,0 +1,9 @@
+{
+  "title": {"bpm": 100, "len": 38.4, "pre": 0.5, "stems": ["base"]},
+  "leg0": {"bpm": 132, "len": 43.636667, "pre": 0.5, "stems": ["base", "lead", "hot"]},
+  "leg1": {"bpm": 138, "len": 41.74, "pre": 0.5, "stems": ["base", "lead", "hot"]},
+  "leg2": {"bpm": 144, "len": 40.0, "pre": 0.5, "stems": ["base", "lead", "hot"]},
+  "leg3": {"bpm": 152, "len": 50.526667, "pre": 0.5, "stems": ["base", "lead", "hot"]},
+  "leg4": {"bpm": 160, "len": 48.0, "pre": 0.5, "stems": ["base", "lead", "hot"]},
+  "dawn": {"bpm": 84, "len": 39.75771, "pre": 0.5, "stems": ["base"], "once": true}
+}

@@ -1,0 +1,9 @@
+"""酔っぱらいの、歩く 2 コマめ。足を交わした所"""
+import json
+REF = 'art/raw/_style_a.png'
+S = ("Drawing style: exactly the drawing style of the reference images: flat printed illustration of a 1958 Japanese boys' magazine, bold dark-navy ink outlines, limited spot inks (vermilion red, mustard yellow, deep navy) on cream paper, coarse halftone dots for shading, and a thin even cream paper border around the silhouette as if cut out with scissors. No drop shadow, no ground, no floor, nothing behind the subject: fully transparent background. ")
+J = [dict(out=f'art/raw/drunk_b_{i}.png', size='1024x1024', quality='high', background='transparent', refs=['art/raw/drunk.png', REF], prompt=S +
+     "One single paper cut-out: the very same tipsy office worker as in the first reference image (use the second image for style only). Same face, same red cheeks, same striped necktie tied around the head, same open navy jacket with the yellow lining, same white shirt, same belt, same sushi box on its red string, same size, same exact side view walking toward the LEFT. "
+     "Only the frame of the walking animation is different: this is the PASSING phase of his step. His body stands upright and a little higher. One leg is straight and vertical under his body with the black shoe flat on the ground; the other leg is bent at the knee and passes close beside it, its shoe lifted a hand's breadth off the ground just behind the standing leg, so that the two trouser legs overlap and the whole figure is narrow at the bottom. "
+     "The jacket tail hangs down closer to the hip, the rear arm swings lower and closer to the body, the sushi box swings back a little toward his knee, the ends of the necktie droop. The complete figure from hair to shoes is visible, with a small empty margin on all sides. No text.") for i in 'ab']
+json.dump(J, open('art/jobs30.json', 'w'), ensure_ascii=False, indent=1)

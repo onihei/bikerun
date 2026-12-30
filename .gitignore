@@ -4,3 +4,7 @@ dist/
 .pnpm-store/
 *.log
 packages/server/data/
+# 生成元の画像・音声 (大きいので入れない。作り方は docs/assets.md)
+packages/web/art/
+packages/web/shots/
+__pycache__/
